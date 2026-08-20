@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "c-xpr25"
+  },
+  "targets": {
+    "c-xpr25": {
+      "hosting": {
+        "iar-tutorials": [
+          "iar-tutorials"
+        ]
+      }
+    }
+  }
+}

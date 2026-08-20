@@ -1,0 +1,562 @@
+You are modifying an existing React application.
+
+IMPORTANT:
+- @template/ contains the complete IAR Tutorials UI templates/design that I have generated previously.
+- Your job is to TRANSFER/RECREATE the existing templates and interactions into the React application.
+- Do NOT redesign the UI.
+- Preserve the existing IAR Tutorials visual design as closely as possible.
+- Reuse shared components, CSS variables, animations, cards, buttons, header, footer, modals, message boxes, etc.
+- Do not replace the design with generic Bootstrap/Material UI/etc.
+- I have already installed the required npm packages. DO NOT install packages or modify package.json unless absolutely necessary.
+- Use React Router DOM.
+- Use <Outlet /> in App.jsx.
+- Define the actual routes in main.jsx.
+- Use Firestore for tutorial/inquiry data.
+- Keep the implementation modular and reusable.
+
+==================================================
+1. EXISTING TEMPLATE STRUCTURE
+==================================================
+
+The @template/ directory contains the IAR Tutorials templates.
+
+Treat these templates as the SOURCE OF TRUTH for the UI.
+
+The templates include designs for:
+
+- Home page
+- Tutorial page
+- Inquiry/chat interface
+- Admin page
+- Authentication pages
+- Message modal
+- Shared header
+- Shared footer
+- Cards
+- Buttons
+- Animations
+- Markdown/code/rich-text presentation
+
+Inspect the templates before implementing anything.
+
+Do not guess what the UI should look like if the template already contains the implementation.
+
+Extract/recreate the relevant:
+
+- HTML structure
+- CSS
+- animations
+- spacing
+- typography
+- responsive behavior
+- icons
+- card styling
+- modal behavior
+- message box behavior
+- paper/overlay animations
+- tutorial navigation
+- authentication UI
+
+==================================================
+2. APPLICATION STRUCTURE
+==================================================
+
+Use React Router DOM.
+
+The application should have a layout structure similar to:
+
+App
+ ├── Shared Layout
+ │    ├── Header
+ │    ├── <Outlet />
+ │    └── Footer
+ │
+ └── Routed pages
+
+App.jsx MUST contain the shared layout and <Outlet />.
+
+main.jsx MUST define the routes.
+
+Do not put the entire routing configuration directly inside App.jsx.
+
+Example architecture:
+
+main.jsx
+    ↓
+Router
+    ↓
+App.jsx
+    ↓
+SharedLayout
+    ├── Header
+    ├── Outlet
+    └── Footer
+
+==================================================
+3. ROUTES
+==================================================
+
+Implement routes logically around the following structure:
+
+/
+/home
+/tutorial/:tutorialId
+/admin
+/admin/tutorial/:tutorialId
+/admin/tutorial/:tutorialId/inquiries
+/auth
+
+You may adjust the exact route names if the existing application already has a better convention, but preserve the intended hierarchy.
+
+Authentication:
+
+/auth
+
+The authentication page should contain both:
+
+- Sign Up
+- Sign In
+
+SIGN UP MUST BE THE DEFAULT VIEW.
+
+The user should see the registration form first when visiting /auth.
+
+There should be a clear way to switch between:
+
+Sign Up
+and
+Sign In
+
+Do not make Sign In the default.
+
+==================================================
+4. HOME PAGE
+==================================================
+
+The root page `/` should use the existing IAR Tutorials home template.
+
+It should display tutorials as cards.
+
+Each tutorial card should use the existing template card design.
+
+Cards should:
+
+- preserve the existing animations
+- preserve responsive behavior
+- preserve the existing typography
+- preserve the existing button styles
+
+Clicking a tutorial card should navigate to:
+
+/tutorial/:tutorialId
+
+Do not create a completely new card design.
+
+Reuse the template.
+
+==================================================
+5. TUTORIAL PAGE
+==================================================
+
+Route:
+
+/tutorial/:tutorialId
+
+This page should use the existing tutorial template.
+
+The tutorial contains chapters.
+
+The layout should preserve the existing template where:
+
+- visual illustration/animation is on one side
+- chapter content is on the other side
+
+The tutorial should support:
+
+- tutorial title
+- chapter title
+- chapter content
+- Markdown
+- rich text
+- code snippets
+- syntax/code highlighting
+- HTML/CSS/JS visual demonstrations
+- chapter navigation
+- previous chapter
+- next chapter
+
+The existing template's visual animations must be preserved.
+
+For example, if a chapter contains a CSS animation demonstrating an HTML element being created or assembled, render that animation rather than replacing it with static content.
+
+==================================================
+6. TUTORIAL INQUIRIES
+==================================================
+
+Every tutorial page should have an:
+
+"Inquiries"
+
+button.
+
+The inquiry interface should use the existing IAR Tutorials message/chat design.
+
+IMPORTANT:
+
+The inquiry UI should NOT navigate the user away from the tutorial.
+
+It should open/slide into view from the bottom.
+
+The intended behavior is:
+
+Tutorial page
+       ↓
+User clicks "Inquiries"
+       ↓
+Inquiry panel/message box
+slides up from the bottom
+       ↓
+User chats/questions
+       ↓
+Panel can be closed
+       ↓
+User remains on tutorial
+
+Use the existing message-box animation/template.
+
+Do not create a generic browser alert.
+
+==================================================
+7. MESSAGE BOX
+==================================================
+
+The message box is a GLOBAL reusable component.
+
+It must work across the application.
+
+Create one reusable component rather than implementing separate versions for:
+
+- Tutorial inquiries
+- Admin replies
+- Notifications
+- Confirmation messages
+- Other pages
+
+For example:
+
+<MessageBox />
+
+or:
+
+<InquiryPanel />
+
+with reusable props/state.
+
+The component should preserve the existing template animation.
+
+It should support:
+
+- slide-up animation
+- smooth/elegant opening
+- smooth closing
+- overlay when appropriate
+- message bubbles
+- text input
+- send button
+- loading state
+- error state
+- Markdown
+- rich text
+- code blocks
+- syntax highlighting
+- color-coded code
+- responsive mobile behavior
+
+The message box should be usable from anywhere in the application.
+
+==================================================
+8. FIRESTORE DATA MODEL
+==================================================
+
+Tutorials are stored as Firestore documents.
+
+Each tutorial document should have an inquiries subcollection.
+
+Conceptually:
+
+tutorials
+  └── {tutorialId}
+       ├── title
+       ├── description
+       ├── ...
+       │
+       └── inquiries
+            └── {inquiryId}
+                 ├── userId
+                 ├── userName
+                 ├── userEmail
+                 ├── message
+                 ├── createdAt
+                 ├── updatedAt
+                 ├── status
+                 └── replies
+                     └── {replyId}
+                          ├── senderId
+                          ├── senderRole
+                          ├── message
+                          ├── createdAt
+                          └── ...
+
+If the existing Firestore schema already exists, INSPECT IT FIRST.
+
+Do not create a conflicting schema.
+
+The requirement is:
+
+Each tutorial has:
+
+tutorials/{tutorialId}/inquiries
+
+and user inquiries for that tutorial are stored inside that subcollection.
+
+==================================================
+9. SENDING AN INQUIRY
+==================================================
+
+When a user is viewing:
+
+/tutorial/react
+
+and sends an inquiry:
+
+"How does this component work?"
+
+the inquiry must be written under:
+
+tutorials/react/inquiries/{inquiryId}
+
+It must NOT be stored globally unless the existing database architecture requires an additional index.
+
+The inquiry should contain enough information to identify:
+
+- tutorial
+- user
+- message
+- creation time
+- status
+- conversation/replies
+
+Use Firestore server timestamps where appropriate.
+
+Do not use manually generated client timestamps when a server timestamp is preferable.
+
+==================================================
+10. CONVERSATION MODEL
+==================================================
+
+The inquiry should behave like a conversation.
+
+A user sends:
+
+User:
+"Why does this code work?"
+
+Admin replies:
+
+Admin:
+"Because..."
+
+User:
+"Can you explain that further?"
+
+Admin:
+"Sure..."
+
+The interface should display the complete conversation chronologically.
+
+The UI should visually distinguish:
+
+USER messages
+
+and
+
+ADMIN messages.
+
+Reuse the existing message bubble design.
+
+==================================================
+11. ADMIN PAGE
+==================================================
+
+Route:
+
+/admin
+
+Use the existing admin template.
+
+The admin page should display tutorials as cards.
+
+Each tutorial card should have an inquiries button.
+
+Example:
+
+Tutorial Card
+
+[ Tutorial ]
+
+[Open Tutorial]
+
+[Inquiries]
+
+Clicking:
+
+"Inquiries"
+
+should open the inquiry management interface for that tutorial.
+
+==================================================
+12. ADMIN INQUIRIES
+==================================================
+
+Route:
+
+/admin/tutorial/:tutorialId/inquiries
+
+The admin should be able to:
+
+- see users who have submitted inquiries
+- select a user
+- view that user's conversation
+- reply to the user
+- see previous messages
+- send additional messages
+
+The interface should resemble a modern chat/inbox application.
+
+Conceptually:
+
+------------------------------------------------
+Tutorial: React Components
+------------------------------------------------
+
+Users             Conversation
+
+User A            User A
+User B            "How does this work?"
+
+User C            Admin
+User D            "It works because..."
+
+                   [ Message... ]
+                   [ Send ]
+------------------------------------------------
+
+Selecting a user loads that user's conversation.
+
+==================================================
+13. ADMIN INQUIRY FILTERING
+==================================================
+
+The admin interface should make it easy to distinguish users.
+
+Display useful information such as:
+
+- user name
+- email
+- last message
+- last message time
+- unread state
+- inquiry status
+
+Do not overload the interface with unnecessary information.
+
+Preserve the minimalist IAR design.
+
+==================================================
+14. ADMIN REPLY
+==================================================
+
+When an admin replies, the reply must be associated with the correct inquiry.
+
+Do NOT accidentally create a new inquiry.
+
+The reply must remain part of the existing conversation.
+
+Example:
+
+tutorials/{tutorialId}/inquiries/{inquiryId}/replies/{replyId}
+
+If the existing Firestore schema uses a different conversation structure, follow the existing schema instead.
+
+==================================================
+15. REAL-TIME UPDATES
+==================================================
+
+Where practical, use Firestore realtime listeners for active conversations.
+
+For example:
+
+onSnapshot(...)
+
+This allows:
+
+User
+    ↓
+sends inquiry
+    ↓
+Admin sees message without refreshing
+
+and:
+
+Admin
+    ↓
+replies
+    ↓
+User sees reply without refreshing
+
+Avoid unnecessary polling.
+
+==================================================
+16. MARKDOWN
+==================================================
+
+Messages must support Markdown.
+
+Example:
+
+# Heading
+
+This is **bold**.
+
+This is *italic*.
+
+This is `inline code`.
+
+Also support:
+
+- headings
+- bold
+- italic
+- lists
+- links
+- blockquotes
+- code blocks
+
+Render Markdown safely.
+
+Do NOT inject unsanitized user/AI content directly into the DOM.
+
+==================================================
+17. CODE BLOCKS
+==================================================
+
+Messages may contain code.
+
+Example:
+
+```javascript
+const app = document.querySelector("#app");
+
+app.addEventListener("click", () => {
+    console.log("Hello");
+});

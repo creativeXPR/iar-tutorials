@@ -1,0 +1,89 @@
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  margin: var(--spacing-sm) 0 var(--spacing-xs);
+  font-weight: 500;
+}
+.markdown-content h1 { font-size: 1.4rem; }
+.markdown-content h2 { font-size: 1.2rem; }
+.markdown-content h3 { font-size: 1rem; }
+.markdown-content p { margin-bottom: var(--spacing-xs); line-height: 1.7; }
+.markdown-content p:last-child { margin-bottom: 0; }
+.markdown-content ul,
+.markdown-content ol {
+  padding-left: var(--spacing-lg);
+  margin: var(--spacing-xs) 0;
+}
+.markdown-content code:not(.hljs) {
+  background: #f1f3f4;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+  color: var(--color-error);
+}
+.markdown-content a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+.markdown-content blockquote {
+  border-left: 4px solid var(--color-primary);
+  padding-left: var(--spacing-sm);
+  margin: var(--spacing-sm) 0;
+  color: var(--color-text-secondary);
+}
+.markdown-content table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--spacing-sm) 0;
+}
+.markdown-content th,
+.markdown-content td {
+  border: 1px solid var(--color-border);
+  padding: 8px;
+  text-align: left;
+}
+
+/* Code blocks (shared between tutorial content and chat messages) */
+.markdown-content .code-block-wrapper {
+  position: relative;
+  background: #1e1e1e;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin: var(--spacing-sm) 0;
+}
+.markdown-content .code-block-content {
+  padding: var(--spacing-md);
+  overflow-x: auto;
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+  color: #d4d4d4;
+}
+.markdown-content .code-block-content code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.markdown-content .code-copy-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ccc;
+  padding: 4px 10px;
+  border-radius: var(--radius-button);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  font-family: inherit;
+}
+.markdown-content .code-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.markdown-content .code-copy-btn.copied {
+  background: var(--color-success);
+  color: white;
+}

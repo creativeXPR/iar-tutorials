@@ -1,0 +1,179 @@
+.message-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.message-modal.is-open {
+  pointer-events: auto;
+}
+
+.message-paper-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  background: var(--color-overlay);
+  opacity: 0;
+  transition: opacity 450ms ease;
+}
+.message-modal.is-open .message-paper-overlay {
+  opacity: 1;
+}
+
+.paper {
+  flex: 1;
+  background: #ffffff;
+  height: 100%;
+  will-change: transform, clip-path;
+}
+.paper-left {
+  transform-origin: right center;
+  transform: scaleX(1.2);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition: transform 550ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  border-right: 1px solid rgba(0, 0, 0, 0.02);
+}
+.paper-right {
+  transform-origin: left center;
+  transform: scaleX(1.2);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition: transform 550ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  border-left: 1px solid rgba(0, 0, 0, 0.02);
+}
+
+.message-modal.is-opening .paper-left,
+.message-modal.is-open .paper-left {
+  transform: scaleX(1);
+  clip-path: polygon(0% 0%, 60% 0%, 40% 100%, 0% 100%);
+}
+.message-modal.is-opening .paper-right,
+.message-modal.is-open .paper-right {
+  transform: scaleX(1);
+  clip-path: polygon(60% 0%, 100% 0%, 100% 100%, 40% 100%);
+}
+
+.message-modal.is-closing .paper-left {
+  transform: scaleX(1.4);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition-duration: 400ms;
+}
+.message-modal.is-closing .paper-right {
+  transform: scaleX(1.4);
+  clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+  transition-duration: 400ms;
+}
+.message-modal.is-closing .message-paper-overlay {
+  opacity: 0;
+  transition-duration: 400ms;
+}
+
+.message-modal-card {
+  position: relative;
+  z-index: 1010;
+  background: var(--color-surface);
+  width: min(90vw, 600px);
+  max-height: 80vh;
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-card);
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: scale(0.65) translateY(10px);
+  pointer-events: none;
+  overflow-y: auto;
+}
+.message-modal.is-open .message-modal-card {
+  pointer-events: auto;
+}
+
+.message-modal.is-opening .message-modal-card {
+  animation: cardEnter 550ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes cardEnter {
+  0% { opacity: 0; transform: scale(0.65) translateY(10px); }
+  55% { opacity: 1; transform: scale(1.06) translateY(0); }
+  75% { transform: scale(0.97) translateY(0); }
+  90% { transform: scale(1.015) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.message-modal.is-closing .message-modal-card {
+  animation: cardExit 450ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes cardExit {
+  0% { opacity: 1; transform: scale(1); }
+  15% { transform: scale(1.025); }
+  35% { transform: scale(0.96); }
+  100% { opacity: 0; transform: scale(0.65) translateY(-5px); }
+}
+
+.modal-close-btn {
+  position: absolute;
+  top: var(--spacing-md);
+  right: var(--spacing-md);
+  background: transparent;
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--color-text-secondary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.modal-close-btn:hover {
+  background: #f1f3f4;
+  color: var(--color-text);
+}
+
+.message-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-right: var(--spacing-lg);
+}
+.message-modal-content h2 {
+  font-weight: 500;
+  margin-bottom: var(--spacing-xs);
+}
+.message-modal-content p {
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+@media (max-width: 768px) {
+  .message-modal-card {
+    width: calc(100vw - 32px);
+    max-height: 90vh;
+    padding: var(--spacing-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-modal-card,
+  .paper,
+  .message-paper-overlay {
+    animation: none !important;
+    transition: opacity 150ms ease !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  .paper-left { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
+  .paper-right { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%); }
+  .message-modal.is-opening .message-modal-card,
+  .message-modal.is-open .message-modal-card { opacity: 1; }
+  .message-modal.is-closing .message-modal-card { opacity: 0; }
+}

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In | IAR Tutorials</title>
+    
+    <!-- CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================================
+           1. GLOBAL DESIGN TOKENS (Shared with all IAR pages)
+           ========================================================== */
+        :root {
+            --color-primary: #1a73e8;
+            --color-on-primary: #ffffff;
+            --color-background: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #202124;
+            --color-text-secondary: #5f6368;
+            --color-border: #dadce0;
+            --color-error: #d93025;
+            --color-shadow: rgba(60, 64, 67, 0.08);
+            --color-shadow-hover: rgba(60, 64, 67, 0.15);
+
+            --radius-card: 18px;
+            --radius-button: 999px;
+            --radius-input: 8px;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+            --spacing-xl: 48px;
+
+            --font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            --transition-normal: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* ==========================================================
+           2. GLOBAL RESET & BASE
+           ========================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================
+           3. SHARED COMPONENTS (Header, Footer, Button, Inputs)
+           ========================================================== */
+        .site-header {
+            position: sticky; top: 0; z-index: 100;
+            background-color: var(--color-background);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .site-logo {
+            font-size: 1.125rem; font-weight: 500; color: var(--color-text);
+            text-decoration: none; user-select: none;
+        }
+        .menu-button {
+            background: transparent; border: none; width: 40px; height: 40px;
+            border-radius: 50%; color: var(--color-text-secondary);
+            font-size: 1.25rem; cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+        .menu-button:hover { background: rgba(26, 115, 232, 0.08); color: var(--color-primary); }
+        .menu-modal {
+            position: absolute; top: calc(100% + 12px); right: 0;
+            background: var(--color-surface); min-width: 160px; border-radius: 12px;
+            box-shadow: 0 4px 16px var(--color-shadow-hover); padding: var(--spacing-xs) 0;
+            opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+            transition: opacity 180ms var(--transition-fast), transform 180ms var(--transition-fast);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .menu-modal.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .menu-modal button {
+            display: block; width: 100%; text-align: left; background: transparent;
+            border: none; padding: 10px 16px; font-size: 0.875rem; color: var(--color-text);
+            cursor: pointer; transition: background var(--transition-fast); font-family: inherit;
+        }
+        .menu-modal button:hover { background: #f1f3f4; }
+
+        .site-footer {
+            text-align: center; padding: var(--spacing-md);
+            color: var(--color-text-secondary); font-size: 0.8rem;
+            border-top: 1px solid var(--color-border); margin-top: auto;
+        }
+
+        /* Form Elements */
+        .form-group {
+            display: flex; flex-direction: column; gap: var(--spacing-xs);
+            margin-bottom: var(--spacing-md);
+        }
+        .form-label {
+            font-size: 0.875rem; font-weight: 500; color: var(--color-text-secondary);
+        }
+        .form-input {
+            width: 100%; padding: 12px 14px; border: 1px solid var(--color-border);
+            border-radius: var(--radius-input); font-family: inherit; font-size: 0.95rem;
+            transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+            background: var(--color-surface);
+        }
+        .form-input:focus {
+            outline: none; border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.12);
+        }
+        .form-input.input-error { border-color: var(--color-error); }
+        .form-error-text {
+            font-size: 0.8rem; color: var(--color-error); min-height: 18px;
+            margin-top: 4px; display: block;
+        }
+
+        .primary-button {
+            width: 100%; background: var(--color-primary); color: var(--color-on-primary);
+            border: none; padding: 12px 24px; border-radius: var(--radius-button);
+            font-weight: 500; font-size: 1rem; cursor: pointer; font-family: inherit;
+            transition: all var(--transition-fast); margin-top: var(--spacing-xs);
+        }
+        .primary-button:hover:not(:disabled) { box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3); transform: translateY(-1px); }
+        .primary-button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* ==========================================================
+           4. AUTH PAGE LAYOUT
+           ========================================================== */
+        .auth-page {
+            flex: 1; display: grid; place-items: center;
+            padding: var(--spacing-lg);
+        }
+
+        /* ==========================================================
+           5. AUTH CARD & ENTRANCE ANIMATION
+           ========================================================== */
+        .auth-card {
+            width: min(100%, 420px);
+            background: var(--color-surface);
+            padding: var(--spacing-xl) var(--spacing-lg);
+            border-radius: var(--radius-card);
+            box-shadow: 0 4px 20px var(--color-shadow);
+            border: 1px solid rgba(0,0,0,0.04);
+            
+            /* Entrance Animation (Elastic settle) */
+            opacity: 0;
+            transform: scale(0.95);
+            animation: cardEntrance 500ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes cardEntrance {
+            0% { opacity: 0; transform: scale(0.95); }
+            60% { opacity: 1; transform: scale(1.02); }
+            85% { transform: scale(0.98); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* ==========================================================
+           6. AUTH CARD INTERNALS
+           ========================================================== */
+        .auth-header { text-align: center; margin-bottom: var(--spacing-lg); }
+        .auth-header h1 { font-size: 1.5rem; font-weight: 500; margin-bottom: var(--spacing-xs); }
+        .auth-header p { color: var(--color-text-secondary); font-size: 0.9rem; }
+
+        /* Password Field with Toggle */
+        .password-wrapper {
+            position: relative; display: flex; align-items: center;
+        }
+        .password-wrapper .form-input { padding-right: 44px; }
+        .password-toggle {
+            position: absolute; right: 4px; top: 4px; bottom: 4px;
+            background: transparent; border: none; width: 36px; border-radius: 4px;
+            color: var(--color-text-secondary); cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background var(--transition-fast);
+        }
+        .password-toggle:hover { background: #f1f3f4; }
+
+        .forgot-password {
+            display: inline-block; font-size: 0.85rem; color: var(--color-primary);
+            text-decoration: none; margin-bottom: var(--spacing-md);
+            transition: color var(--transition-fast);
+        }
+        .forgot-password:hover { text-decoration: underline; }
+
+        /* Divider */
+        .auth-divider {
+            display: flex; align-items: center; gap: var(--spacing-sm);
+            margin: var(--spacing-lg) 0; color: var(--color-text-secondary); font-size: 0.8rem;
+        }
+        .auth-divider::before, .auth-divider::after {
+            content: ''; flex: 1; height: 1px; background: var(--color-border);
+        }
+
+        /* Google Button */
+        .google-button {
+            width: 100%; background: var(--color-surface);
+            border: 1px solid var(--color-border); padding: 10px 16px;
+            border-radius: var(--radius-button); font-family: inherit; font-size: 0.95rem;
+            font-weight: 500; color: var(--color-text-secondary);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            gap: var(--spacing-sm); transition: all var(--transition-fast);
+        }
+        .google-button:hover { background: #f8f9fa; border-color: var(--color-text-secondary); }
+        .google-button i { font-size: 1.2rem; color: #ea4335; } /* Google G color */
+
+        /* Footer within card */
+        .auth-footer {
+            text-align: center; margin-top: var(--spacing-lg);
+            font-size: 0.9rem; color: var(--color-text-secondary);
+        }
+        .auth-footer a { color: var(--color-primary); text-decoration: none; font-weight: 500; }
+        .auth-footer a:hover { text-decoration: underline; }
+
+        /* ==========================================================
+           7. RESPONSIVE
+           ========================================================== */
+        @media (max-width: 600px) {
+            .site-header { padding: var(--spacing-sm) var(--spacing-md); }
+            .auth-page { padding: var(--spacing-md); }
+            .auth-card { padding: var(--spacing-lg) var(--spacing-md); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-card { animation: none; opacity: 1; transform: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+        <a href="#" class="site-logo">IAR Tutorials</a>
+        <div style="position: relative;">
+            <button class="menu-button" id="menuToggle" aria-label="Open menu">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <div class="menu-modal" id="dropdownMenu" role="menu">
+                <button role="menuitem">Sign in</button>
+                <button role="menuitem">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="auth-page">
+        
+        <div class="auth-card">
+            
+            <div class="auth-header">
+                <h1>Sign In</h1>
+                <p>Welcome back. Continue your learning journey.</p>
+            </div>
+
+            <form class="auth-form" id="authForm" novalidate>
+                
+                <!-- Email -->
+                <div class="form-group">
+                    <label class="form-label" for="email">Email</label>
+                    <input 
+                        class="form-input" 
+                        id="email" 
+                        type="email" 
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                        required
+                    >
+                    <span class="form-error-text" id="emailError"></span>
+                </div>
+
+                <!-- Password -->
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input 
+                            class="form-input" 
+                            id="password" 
+                            type="password" 
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+                        <button 
+                            type="button" 
+                            class="password-toggle" 
+                            id="togglePassword" 
+                            aria-label="Show password"
+                        >
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <span class="form-error-text" id="passwordError"></span>
+                </div>
+
+                <a href="#" class="forgot-password">Forgot password?</a>
+
+                <button type="submit" class="primary-button" id="submitBtn">
+                    Sign In
+                </button>
+
+            </form>
+
+            <!-- Divider -->
+            <div class="auth-divider">
+                <span>OR</span>
+            </div>
+
+            <!-- Google Auth -->
+            <button class="google-button" id="googleBtn">
+                <i class="fab fa-google"></i>
+                Continue with Google
+            </button>
+
+            <!-- Sign Up Link -->
+            <div class="auth-footer">
+                Don't have an account? <a href="#">Sign up</a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        IAR Tutorials &copy; 2026
+    </footer>
+
+    <!-- ==========================================================
+         JAVASCRIPT (Validation, Auth API Placeholder, UI Logic)
+         ========================================================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // =============================================
+            // 1. DOM REFS
+            // =============================================
+            const form = document.getElementById('authForm');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const emailError = document.getElementById('emailError');
+            const passwordError = document.getElementById('passwordError');
+            const submitBtn = document.getElementById('submitBtn');
+            const togglePassBtn = document.getElementById('togglePassword');
+            const googleBtn = document.getElementById('googleBtn');
+
+            // Menu Refs
+            const menuToggle = document.getElementById('menuToggle');
+            const dropdown = document.getElementById('dropdownMenu');
+
+            // =============================================
+            // 2. STATE & UTILITY
+            // =============================================
+            let isSubmitting = false;
+
+            function setInputError(input, errorEl, message) {
+                input.classList.toggle('input-error', !!message);
+                errorEl.textContent = message;
+            }
+
+            // =============================================
+            // 3. PASSWORD VISIBILITY TOGGLE
+            // =============================================
+            let passwordVisible = false;
+            togglePassBtn.addEventListener('click', function() {
+                passwordVisible = !passwordVisible;
+                passwordInput.type = passwordVisible ? 'text' : 'password';
+                this.innerHTML = passwordVisible 
+                    ? '<i class="fas fa-eye-slash"></i>' 
+                    : '<i class="fas fa-eye"></i>';
+                this.setAttribute('aria-label', passwordVisible ? 'Hide password' : 'Show password');
+            });
+
+            // =============================================
+            // 4. CLIENT-SIDE VALIDATION
+            // =============================================
+            function validateEmail(email) {
+                return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            }
+
+            function validateForm() {
+                let isValid = true;
+                const email = emailInput.value.trim();
+                const password = passwordInput.value.trim();
+
+                // Email
+                if (!email) {
+                    setInputError(emailInput, emailError, 'Email is required.');
+                    isValid = false;
+                } else if (!validateEmail(email)) {
+                    setInputError(emailInput, emailError, 'Please enter a valid email address.');
+                    isValid = false;
+                } else {
+                    setInputError(emailInput, emailError, '');
+                }
+
+                // Password
+                if (!password) {
+                    setInputError(passwordInput, passwordError, 'Password is required.');
+                    isValid = false;
+                } else if (password.length < 6) {
+                    setInputError(passwordInput, passwordError, 'Password must be at least 6 characters.');
+                    isValid = false;
+                } else {
+                    setInputError(passwordInput, passwordError, '');
+                }
+
+                return isValid;
+            }
+
+            // Real-time validation clearing
+            emailInput.addEventListener('input', () => {
+                if (emailInput.value.trim()) setInputError(emailInput, emailError, '');
+            });
+            passwordInput.addEventListener('input', () => {
+                if (passwordInput.value.trim()) setInputError(passwordInput, passwordError, '');
+            });
+
+            // =============================================
+            // 5. FORM SUBMISSION (Mock Auth Provider Hook)
+            // =============================================
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (isSubmitting) return;
+                if (!validateForm()) return;
+
+                isSubmitting = true;
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Signing in...';
+
+                // --- MOCK BACKEND REQUEST ---
+                // In production, replace this setTimeout with:
+                // fetch('/api/auth/login/', { method: 'POST', body: JSON.stringify({ email, password }) })
+                setTimeout(() => {
+                    // Simulate success
+                    submitBtn.textContent = '✓ Signed In';
+                    submitBtn.style.background = '#2e7d32'; // Success green
+
+                    setTimeout(() => {
+                        alert('Authentication successful! Redirecting to dashboard...');
+                        // window.location.href = '/admin.html'; // Uncomment for real redirect
+                        
+                        // Reset form for demo purposes
+                        isSubmitting = false;
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Sign In';
+                        submitBtn.style.background = '';
+                    }, 800);
+
+                }, 1800);
+            });
+
+            // =============================================
+            // 6. GOOGLE AUTH PLACEHOLDER
+            // =============================================
+            googleBtn.addEventListener('click', function() {
+                this.textContent = 'Connecting to Google...';
+                this.disabled = true;
+
+                // Placeholder for Firebase/Google OAuth integration
+                setTimeout(() => {
+                    this.textContent = 'Continue with Google';
+                    this.disabled = false;
+                    alert('Google OAuth integration point. Connect Firebase or your backend here.');
+                }, 1000);
+            });
+
+            // =============================================
+            // 7. MENU LOGIC (Shared with all IAR pages)
+            // =============================================
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!dropdown.contains(e.target) && e.target !== menuToggle && !menuToggle.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') dropdown.classList.remove('open');
+            });
+
+            // =============================================
+            // 8. INITIALIZATION
+            // =============================================
+            // Set initial focus to email
+            emailInput.focus();
+
+        })();
+    </script>
+</body>
+</html>

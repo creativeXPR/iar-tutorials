@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Assistant | IAR Tutorials</title>
+    
+    <!-- CDN for Icons & Markdown Parser -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        /* ==========================================================
+           1. GLOBAL DESIGN TOKENS (Shared with all IAR pages)
+           ========================================================== */
+        :root {
+            --color-primary: #1a73e8;
+            --color-on-primary: #ffffff;
+            --color-background: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #202124;
+            --color-text-secondary: #5f6368;
+            --color-border: #dadce0;
+            --color-error: #d93025;
+            --color-shadow: rgba(60, 64, 67, 0.08);
+            --color-shadow-hover: rgba(60, 64, 67, 0.15);
+
+            --radius-card: 18px;
+            --radius-button: 999px;
+            --radius-bubble: 16px;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+            --spacing-xl: 48px;
+
+            --font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            --font-code: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+            --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            --transition-normal: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* ==========================================================
+           2. GLOBAL RESET & BASE
+           ========================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================
+           3. SHARED COMPONENTS (Header, Footer, Buttons, Code Blocks)
+           ========================================================== */
+        .site-header {
+            position: sticky; top: 0; z-index: 100;
+            background-color: var(--color-background);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .site-logo {
+            font-size: 1.125rem; font-weight: 500; color: var(--color-text);
+            text-decoration: none; user-select: none;
+        }
+        .menu-button {
+            background: transparent; border: none; width: 40px; height: 40px;
+            border-radius: 50%; color: var(--color-text-secondary);
+            font-size: 1.25rem; cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+        .menu-button:hover { background: rgba(26, 115, 232, 0.08); color: var(--color-primary); }
+        .menu-modal {
+            position: absolute; top: calc(100% + 12px); right: 0;
+            background: var(--color-surface); min-width: 160px; border-radius: 12px;
+            box-shadow: 0 4px 16px var(--color-shadow-hover); padding: var(--spacing-xs) 0;
+            opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+            transition: opacity 180ms var(--transition-fast), transform 180ms var(--transition-fast);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .menu-modal.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .menu-modal button {
+            display: block; width: 100%; text-align: left; background: transparent;
+            border: none; padding: 10px 16px; font-size: 0.875rem; color: var(--color-text);
+            cursor: pointer; transition: background var(--transition-fast); font-family: inherit;
+        }
+        .menu-modal button:hover { background: #f1f3f4; }
+
+        /* Code Blocks (Shared with Tutorial page) */
+        .code-block-wrapper {
+            background: #1e1e1e; border-radius: var(--radius-card);
+            margin: var(--spacing-sm) 0; position: relative; overflow: hidden;
+        }
+        .code-block-content {
+            padding: var(--spacing-md); overflow-x: auto;
+            font-family: var(--font-code); font-size: 0.85rem; color: #d4d4d4; white-space: pre;
+        }
+        .code-copy-btn {
+            position: absolute; top: 8px; right: 8px;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1);
+            color: #ccc; padding: 4px 10px; border-radius: var(--radius-button);
+            font-size: 0.7rem; cursor: pointer; transition: background var(--transition-fast);
+            font-family: inherit;
+        }
+        .code-copy-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+        .code-copy-btn.copied { background: #2e7d32; color: white; }
+
+        .site-footer {
+            text-align: center; padding: var(--spacing-md);
+            color: var(--color-text-secondary); font-size: 0.8rem;
+            border-top: 1px solid var(--color-border); margin-top: auto;
+        }
+
+        /* ==========================================================
+           4. CHAT PAGE LAYOUT
+           ========================================================== */
+        .chat-page {
+            flex: 1; display: flex; justify-content: center;
+            padding: var(--spacing-lg) var(--spacing-md);
+            position: relative;
+        }
+
+        .chat-container {
+            width: min(100%, 900px); 
+            display: flex; flex-direction: column;
+            height: 100%; max-height: calc(100vh - 140px);
+            background: var(--color-surface); border-radius: var(--radius-card);
+            /* box-shadow: 0 2px 12px var(--color-shadow); */
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: var(--spacing-lg);
+            display: flex; flex-direction: column; gap: var(--spacing-md);
+            background: var(--color-background);
+        }
+
+        /* ==========================================================
+           5. WELCOME STATE & SUGGESTIONS
+           ========================================================== */
+        .welcome-state {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; height: 100%; padding: var(--spacing-xl);
+            color: var(--color-text-secondary);
+        }
+        .welcome-state h2 { color: var(--color-text); margin-bottom: var(--spacing-xs); font-weight: 500; }
+        .welcome-state p { margin-bottom: var(--spacing-lg); max-width: 400px; line-height: 1.6; }
+        
+        .suggestion-grid {
+            display: flex; flex-wrap: wrap; gap: var(--spacing-sm); justify-content: center;
+        }
+        .suggestion-btn {
+            background: var(--color-surface); border: 1px solid var(--color-border);
+            padding: 8px 16px; border-radius: var(--radius-button); cursor: pointer;
+            font-family: inherit; font-size: 0.85rem; color: var(--color-text-secondary);
+            transition: all var(--transition-fast);
+        }
+        .suggestion-btn:hover { border-color: var(--color-primary); color: var(--color-primary); background: rgba(26, 115, 232, 0.05); }
+
+        /* ==========================================================
+           6. MESSAGES (User & Assistant)
+           ========================================================== */
+        .message {
+            display: flex; flex-direction: column;
+            animation: messageSlide 300ms var(--transition-fast) forwards;
+        }
+        @keyframes messageSlide {
+            0% { opacity: 0; transform: translateY(8px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.message-user { align-items: flex-end; }
+        .message.message-assistant { align-items: flex-start; }
+
+        .message-bubble {
+            max-width: 80%; padding: var(--spacing-md);
+            border-radius: var(--radius-bubble); line-height: 1.6;
+            font-size: 0.95rem; position: relative;
+        }
+        
+        /* User styling */
+        .message-user .message-bubble {
+            background: var(--color-primary); color: var(--color-on-primary);
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Assistant styling */
+        .message-assistant .message-bubble {
+            background: var(--color-surface); color: var(--color-text);
+            border: 1px solid var(--color-border);
+            box-shadow: 0 1px 4px var(--color-shadow);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Markdown rendering inside bubbles */
+        .message-bubble h1, .message-bubble h2, .message-bubble h3 { 
+            margin: var(--spacing-sm) 0 var(--spacing-xs); font-weight: 500; 
+        }
+        .message-bubble h1 { font-size: 1.4rem; }
+        .message-bubble h2 { font-size: 1.2rem; }
+        .message-bubble h3 { font-size: 1rem; }
+        .message-bubble p { margin-bottom: var(--spacing-xs); }
+        .message-bubble ul, .message-bubble ol { padding-left: var(--spacing-lg); margin: var(--spacing-xs) 0; }
+        .message-bubble code:not(.hljs) {
+            background: #f1f3f4; padding: 2px 6px; border-radius: 4px; font-family: var(--font-code);
+            font-size: 0.85rem; color: var(--color-error);
+        }
+        .message-bubble a { color: var(--color-primary); text-decoration: underline; }
+        .message-bubble blockquote {
+            border-left: 4px solid var(--color-primary); padding-left: var(--spacing-sm);
+            margin: var(--spacing-sm) 0; color: var(--color-text-secondary);
+        }
+        .message-bubble table { border-collapse: collapse; width: 100%; margin: var(--spacing-sm) 0; }
+        .message-bubble th, .message-bubble td { border: 1px solid var(--color-border); padding: 8px; text-align: left; }
+
+        /* ==========================================================
+           7. TYPING INDICATOR (Assistant Loading State)
+           ========================================================== */
+        .typing-indicator {
+            display: flex; gap: 6px; padding: var(--spacing-sm) 0;
+            align-items: center; justify-content: flex-start;
+        }
+        .typing-indicator span {
+            width: 8px; height: 8px; background: var(--color-text-secondary);
+            border-radius: 50%; display: inline-block;
+            animation: typingBounce 1.4s infinite both;
+        }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* ==========================================================
+           8. INPUT AREA
+           ========================================================== */
+        .chat-input-area {
+            display: flex; gap: var(--spacing-sm); padding: var(--spacing-md);
+            background: var(--color-surface);
+            /* border-top: 1px solid var(--color-border); */
+            align-items: flex-end;
+        }
+        
+        .chat-input-wrapper {
+            flex: 1; position: relative;
+            background: var(--color-background); border-radius: var(--radius-button);
+            border: 1px solid var(--color-border); transition: border-color var(--transition-fast);
+            padding: 8px 16px; display: flex; align-items: flex-end;
+        }
+        .chat-input-wrapper:focus-within { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1); }
+
+        .chat-textarea {
+            width: 100%; border: none; background: transparent;
+            font-family: inherit; font-size: 0.95rem; padding: 6px 0;
+            resize: none; outline: none; max-height: 120px; line-height: 1.5;
+            color: var(--color-text);
+        }
+        .chat-textarea::placeholder { color: var(--color-text-secondary); }
+
+        .send-button {
+            background: transparent; border: none; color: var(--color-text-secondary);
+            padding: 8px; border-radius: 50%; cursor: pointer;
+            transition: all var(--transition-fast); height: 40px; width: 40px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .send-button:not(:disabled) { color: var(--color-primary); background: rgba(26, 115, 232, 0.1); }
+        .send-button:not(:disabled):hover { background: var(--color-primary); color: white; transform: scale(1.05); }
+        .send-button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* ==========================================================
+           9. RESPONSIVE
+           ========================================================== */
+        @media (max-width: 768px) {
+            .chat-container { max-height: calc(100vh - 100px); border-radius: 0; box-shadow: none; }
+            .chat-page { padding: 0; }
+            .chat-messages { padding: var(--spacing-md); }
+            .message-bubble { max-width: 88%; padding: var(--spacing-sm); font-size: 0.9rem; }
+            .chat-input-area { padding: var(--spacing-sm); }
+            .suggestion-grid { flex-direction: column; align-items: center; width: 100%; }
+            .suggestion-btn { width: 100%; max-width: 300px; }
+        }
+
+        @media (max-width: 480px) {
+            .site-header { padding: var(--spacing-sm) var(--spacing-md); }
+            .chat-input-wrapper { padding: 6px 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+        <a href="#" class="site-logo">IAR Tutorials</a>
+        <div style="position: relative;">
+            <button class="menu-button" id="menuToggle" aria-label="Open menu">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <div class="menu-modal" id="dropdownMenu" role="menu">
+                <button role="menuitem">Sign in</button>
+                <button role="menuitem">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="chat-page">
+        <div class="chat-container">
+            
+            <!-- MESSAGES AREA -->
+            <div class="chat-messages" id="chatMessages">
+                <!-- Welcome State (Default) -->
+                <div class="welcome-state" id="welcomeState">
+                    <h2>IAR Tutorials</h2>
+                    <p>How can I help you? Ask me about programming, tutorials, code, or any chapter you're learning.</p>
+                    <div class="suggestion-grid">
+                        <button class="suggestion-btn" data-msg="How do I install React?">How do I install React?</button>
+                        <button class="suggestion-btn" data-msg="Explain HTML components">Explain HTML components</button>
+                        <button class="suggestion-btn" data-msg="What does this code do: const x = 5;">What does this code do?</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INPUT AREA -->
+            <div class="chat-input-area">
+                <div class="chat-input-wrapper">
+                    <textarea class="chat-textarea" id="chatInput" rows="1" placeholder="Ask about a tutorial or programming concept..."></textarea>
+                </div>
+                <button class="send-button" id="sendButton" aria-label="Send message" disabled>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        IAR Tutorials &copy; 2026
+    </footer>
+
+    <!-- ==========================================================
+         JAVASCRIPT (Vanilla, Mock AI, Markdown Support)
+         ========================================================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // =============================================
+            // 1. DOM REFS
+            // =============================================
+            const messagesContainer = document.getElementById('chatMessages');
+            const welcomeState = document.getElementById('welcomeState');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendButton');
+            
+            // Menu Refs
+            const menuToggle = document.getElementById('menuToggle');
+            const dropdown = document.getElementById('dropdownMenu');
+
+            // =============================================
+            // 2. STATE
+            // =============================================
+            let conversationHistory = []; // Stores { role: 'user'|'assistant', content: '...' }
+            let isProcessing = false;
+            let context = {
+                tutorialId: null,  // Can be updated by backend
+                chapterId: null    // Can be updated by backend
+            };
+
+            // =============================================
+            // 3. MOCK AI RESPONSE GENERATOR
+            // =============================================
+            function getMockAIResponse(userMessage) {
+                const lower = userMessage.toLowerCase();
+                if (lower.includes('install react') || lower.includes('setup react')) {
+                    return `## Installing React\n\nYou can create a React project using Vite, a fast build tool.\n\nRun this command in your terminal:\n\n\`\`\`bash\nnpm create vite@latest my-react-app -- --template react\n\`\`\`\n\nThen navigate into the folder and install dependencies:\n\n\`\`\`bash\ncd my-react-app\nnpm install\nnpm run dev\n\`\`\`\n\n**Tip:** Make sure Node.js (version 18+) is installed first.`;
+                } else if (lower.includes('html component')) {
+                    return `## HTML Components\n\nIn HTML, a "component" is essentially a reusable piece of markup. While raw HTML doesn't have "components" like React, you can think of semantic tags as building blocks.\n\nFor example, a card structure might look like:\n\n\`\`\`html\n<div class="card">\n    <img src="..." alt="...">\n    <h3>Title</h3>\n    <p>Description here...</p>\n</div>\n\`\`\`\n\nIn modern frameworks, this same structure would be wrapped into a reusable \`<Card />\` component.`;
+                } else if (lower.includes('does this code')) {
+                    return `## Understanding the Code\n\nLet's break down the code you provided:\n\n\`\`\`javascript\nconst x = 5;\n\`\`\`\n\n1. **\`const\`**: This declares a constant variable. It cannot be reassigned after initialization.\n2. **\`x\`**: This is the name of the variable.\n3. **\`5\`**: This is the value assigned to the variable.\n\nSo, \`x\` will always hold the number **5**. If you try to change it later, JavaScript will throw an error.`;
+                } else {
+                    return `That's a great question! \n\nSince I'm a demo assistant, I don't have a built-in knowledge base for every topic just yet. However, if you ask me about **installing React**, **HTML components**, or to explain **small code snippets**, I can help! \n\nTry one of the suggested questions to the right.`;
+                }
+            }
+
+            // =============================================
+            // 4. RENDER FUNCTIONS
+            // =============================================
+            function addMessage(role, content, isHTML = false) {
+                // Hide welcome state
+                if (welcomeState) welcomeState.style.display = 'none';
+
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `message message-${role}`;
+                
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+
+                if (isHTML) {
+                    bubble.innerHTML = content;
+                } else {
+                    // Render Markdown to HTML
+                    bubble.innerHTML = marked.parse(content);
+                }
+
+                msgDiv.appendChild(bubble);
+                messagesContainer.appendChild(msgDiv);
+
+                // Auto-scroll to bottom
+                scrollToBottom();
+            }
+
+            function addTypingIndicator() {
+                const indicatorDiv = document.createElement('div');
+                indicatorDiv.className = 'message message-assistant';
+                indicatorDiv.id = 'typingIndicator';
+                
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+                bubble.innerHTML = `<div class="typing-indicator"><span></span><span></span><span></span></div>`;
+                
+                indicatorDiv.appendChild(bubble);
+                messagesContainer.appendChild(indicatorDiv);
+                scrollToBottom();
+            }
+
+            function removeTypingIndicator() {
+                const el = document.getElementById('typingIndicator');
+                if (el) el.remove();
+            }
+
+            function scrollToBottom() {
+                requestAnimationFrame(() => {
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                });
+            }
+
+            // =============================================
+            // 5. SEND MESSAGE LOGIC (Mock Stream / Delay)
+            // =============================================
+            function sendMessage() {
+                const text = chatInput.value.trim();
+                if (!text || isProcessing) return;
+
+                // 1. Add User Message
+                conversationHistory.push({ role: 'user', content: text });
+                addMessage('user', text);
+                chatInput.value = '';
+                chatInput.style.height = 'auto'; // Reset height
+                sendBtn.disabled = true;
+                isProcessing = true;
+
+                // 2. Show Typing Indicator
+                addTypingIndicator();
+
+                // 3. Simulate Backend Delay & Response
+                setTimeout(() => {
+                    removeTypingIndicator();
+                    
+                    // Generate response based on history
+                    const response = getMockAIResponse(text);
+                    conversationHistory.push({ role: 'assistant', content: response });
+                    
+                    // Add assistant message (render Markdown)
+                    addMessage('assistant', response);
+                    isProcessing = false;
+                    sendBtn.disabled = chatInput.value.trim() === '';
+                }, 1200 + Math.random() * 800); // Fake latency 1.2s - 2s
+            }
+
+            // =============================================
+            // 6. EVENT LISTENERS
+            // =============================================
+            // Input handling: Resize & Validation
+            chatInput.addEventListener('input', () => {
+                sendBtn.disabled = chatInput.value.trim() === '' || isProcessing;
+                chatInput.style.height = 'auto';
+                chatInput.style.height = chatInput.scrollHeight + 'px';
+            });
+
+            // Send Button Click
+            sendBtn.addEventListener('click', sendMessage);
+
+            // Keyboard: Enter sends, Shift+Enter new line
+            chatInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            // Suggested Question Buttons
+            document.addEventListener('click', (e) => {
+                const btn = e.target.closest('.suggestion-btn');
+                if (btn) {
+                    chatInput.value = btn.dataset.msg;
+                    sendMessage();
+                }
+            });
+
+            // =============================================
+            // 7. MENU LOGIC (Shared with other pages)
+            // =============================================
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!dropdown.contains(e.target) && e.target !== menuToggle && !menuToggle.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') dropdown.classList.remove('open');
+            });
+
+            // =============================================
+            // 8. INITIALIZATION
+            // =============================================
+            chatInput.focus();
+
+        })();
+    </script>
+</body>
+</html>

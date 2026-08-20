@@ -1,0 +1,8 @@
+.site-footer {
+  text-align: center;
+  padding: var(--spacing-md);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  /* border-top: 1px solid var(--color-border); */
+  margin-top: auto;
+}

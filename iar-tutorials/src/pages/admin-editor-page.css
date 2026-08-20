@@ -1,0 +1,213 @@
+.editor-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  padding: var(--spacing-lg);
+  flex: 1;
+}
+
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+}
+.editor-header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+.editor-header-left h2 {
+  font-weight: 500;
+}
+
+.editor-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+  align-items: start;
+}
+
+.editor-sidebar {
+  background: var(--color-surface);
+  padding: var(--spacing-lg);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 8px var(--color-shadow);
+}
+
+.editor-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+}
+
+.add-chapter-btn {
+  width: 100%;
+  margin-top: var(--spacing-xs);
+}
+
+.editor-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: var(--spacing-md) 0;
+}
+
+.chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-md) 0;
+}
+.chapter-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-background);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.chapter-item:hover {
+  border-color: var(--color-border);
+}
+.chapter-item.active {
+  border-color: var(--color-primary);
+  background: rgba(26, 115, 232, 0.05);
+}
+.chapter-item .item-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.chapter-content-textarea {
+  min-height: 200px;
+}
+.visual-code-textarea {
+  min-height: 150px;
+}
+
+.chapter-empty {
+  text-align: center;
+  padding: var(--spacing-lg);
+  color: var(--color-text-secondary);
+}
+.chapter-empty i {
+  font-size: 2rem;
+  margin-bottom: var(--spacing-sm);
+  display: block;
+}
+
+.visual-editor-tabs {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: var(--spacing-md);
+}
+.visual-editor-tabs button {
+  flex: 1;
+  padding: 8px;
+  background: var(--color-surface);
+  border: none;
+  border-right: 1px solid var(--color-border);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background var(--transition-fast);
+  color: var(--color-text-secondary);
+}
+.visual-editor-tabs button:last-child {
+  border-right: none;
+}
+.visual-editor-tabs button.active {
+  background: var(--color-primary);
+  color: white;
+}
+
+.preview-container {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 8px var(--color-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  height: fit-content;
+  position: sticky;
+  top: 100px;
+}
+.preview-header {
+  background: #f1f3f4;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.preview-iframe {
+  width: 100%;
+  height: 500px;
+  border: none;
+  display: block;
+}
+.preview-placeholder {
+  width: 100%;
+  height: 500px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  background: var(--color-background);
+}
+.preview-controls {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+.preview-controls button {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: background var(--transition-fast);
+  font-family: inherit;
+}
+.preview-controls button:hover {
+  background: #e8eaed;
+}
+
+@media (max-width: 1024px) {
+  .editor-layout {
+    grid-template-columns: 1fr;
+  }
+  .preview-container {
+    position: static;
+  }
+  .preview-iframe,
+  .preview-placeholder {
+    height: 350px;
+  }
+}
+
+@media (max-width: 600px) {
+  .editor-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editor-page {
+    padding: var(--spacing-md);
+  }
+  .editor-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .preview-iframe,
+  .preview-placeholder {
+    height: 250px;
+  }
+}

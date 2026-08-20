@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Message Modal | IAR Tutorials</title>
+
+    <!-- CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================================
+           1. SHARED IAR DESIGN TOKENS
+           ========================================================== */
+        :root {
+            --color-primary: #1a73e8;
+            --color-on-primary: #ffffff;
+            --color-background: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #202124;
+            --color-text-secondary: #5f6368;
+            --color-border: #dadce0;
+            --color-shadow: rgba(60, 64, 67, 0.08);
+            --color-shadow-hover: rgba(60, 64, 67, 0.15);
+            --color-overlay: rgba(32, 33, 36, 0.18);
+
+            --radius-card: 18px;
+            --radius-button: 999px;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+
+            --font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* ==========================================================
+           2. DEMO PAGE LAYOUT (Just for testing the modal)
+           ========================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            flex-direction: column;
+            gap: var(--spacing-lg);
+            padding: var(--spacing-lg);
+        }
+
+        .demo-title { font-weight: 500; color: var(--color-text-secondary); }
+        
+        .primary-btn {
+            background: var(--color-primary); color: var(--color-on-primary);
+            border: none; padding: 12px 28px; border-radius: var(--radius-button);
+            font-weight: 500; cursor: pointer; font-family: inherit;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+        }
+        .primary-btn:hover { box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3); transform: translateY(-2px); }
+
+        /* ==========================================================
+           3. MESSAGE MODAL COMPONENT
+           ========================================================== */
+        
+        /* --- Modal Wrapper --- */
+        .message-modal {
+            position: fixed; inset: 0;
+            z-index: 1000;
+            pointer-events: none; /* Hidden by default */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .message-modal.is-open {
+            pointer-events: auto;
+        }
+
+        /* --- Paper Overlay --- */
+        .message-paper-overlay {
+            position: absolute; inset: 0;
+            display: flex;
+            background: var(--color-overlay);
+            opacity: 0;
+            transition: opacity 450ms ease;
+        }
+        
+        .message-modal.is-open .message-paper-overlay {
+            opacity: 1;
+        }
+
+        .paper {
+            flex: 1;
+            background: #ffffff;
+            height: 100%;
+            will-change: transform, clip-path;
+        }
+
+        .paper-left {
+            transform-origin: right center;
+            transform: scaleX(1.2); /* Starts slightly separated */
+            clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+            transition: transform 550ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            border-right: 1px solid rgba(0,0,0,0.02); /* Subtle seam shadow */
+        }
+        .paper-right {
+            transform-origin: left center;
+            transform: scaleX(1.2);
+            clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+            transition: transform 550ms cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 550ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            border-left: 1px solid rgba(0,0,0,0.02); /* Subtle seam shadow */
+        }
+
+        /* Opening state: Papers close together */
+        .message-modal.is-opening .paper-left,
+        .message-modal.is-open .paper-left {
+            transform: scaleX(1);
+            clip-path: polygon(0% 0%, 60% 0%, 40% 100%, 0% 100%); /* Diagonal seam */
+        }
+        .message-modal.is-opening .paper-right,
+        .message-modal.is-open .paper-right {
+            transform: scaleX(1);
+            clip-path: polygon(60% 0%, 100% 0%, 100% 100%, 40% 100%); /* Diagonal seam */
+        }
+
+        /* Closing state: Papers push apart */
+        .message-modal.is-closing .paper-left {
+            transform: scaleX(1.4);
+            clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+            transition-duration: 400ms;
+        }
+        .message-modal.is-closing .paper-right {
+            transform: scaleX(1.4);
+            clip-path: polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%);
+            transition-duration: 400ms;
+        }
+        .message-modal.is-closing .message-paper-overlay {
+            opacity: 0;
+            transition-duration: 400ms;
+        }
+
+        /* --- Message Card --- */
+        .message-modal-card {
+            position: relative;
+            z-index: 1010;
+            background: var(--color-surface);
+            width: min(90vw, 600px);
+            max-height: 80vh;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-card);
+            box-shadow: 0 12px 48px rgba(0,0,0,0.15);
+            
+            /* Center it */
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: scale(0.65) translateY(10px);
+            pointer-events: none;
+            overflow-y: auto;
+        }
+
+        .message-modal.is-open .message-modal-card {
+            pointer-events: auto;
+        }
+
+        /* Elastic Entrance */
+        .message-modal.is-opening .message-modal-card {
+            animation: cardEnter 550ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes cardEnter {
+            0% { opacity: 0; transform: scale(0.65) translateY(10px); }
+            55% { opacity: 1; transform: scale(1.06) translateY(0); }
+            75% { transform: scale(0.97) translateY(0); }
+            90% { transform: scale(1.015) translateY(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Anticipatory Exit */
+        .message-modal.is-closing .message-modal-card {
+            animation: cardExit 450ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes cardExit {
+            0% { opacity: 1; transform: scale(1); }
+            15% { transform: scale(1.025); } /* Anticipation */
+            35% { transform: scale(0.96); }
+            100% { opacity: 0; transform: scale(0.65) translateY(-5px); }
+        }
+
+        /* --- Card Content --- */
+        .modal-close-btn {
+            position: absolute; top: var(--spacing-md); right: var(--spacing-md);
+            background: transparent; border: none; width: 36px; height: 36px;
+            border-radius: 50%; color: var(--color-text-secondary);
+            font-size: 1.1rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background var(--transition-fast), color var(--transition-fast);
+        }
+        .modal-close-btn:hover { background: #f1f3f4; color: var(--color-text); }
+
+        .message-modal-content {
+            display: flex; flex-direction: column; gap: var(--spacing-md);
+            padding-right: var(--spacing-lg); /* Space for close button */
+        }
+        .message-modal-content h2 { font-weight: 500; margin-bottom: var(--spacing-xs); }
+        .message-modal-content p { line-height: 1.6; color: var(--color-text-secondary); }
+
+        /* ==========================================================
+           4. RESPONSIVE & ACCESSIBILITY
+           ========================================================== */
+        @media (max-width: 768px) {
+            .message-modal-card { width: calc(100vw - 32px); max-height: 90vh; padding: var(--spacing-md); }
+        }
+
+        /* Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            .message-modal-card,
+            .paper,
+            .message-paper-overlay {
+                animation: none !important;
+                transition: opacity 150ms ease !important;
+                transform: none !important;
+                clip-path: none !important;
+            }
+            .paper-left { clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%); }
+            .paper-right { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%); }
+            .message-modal.is-opening .message-modal-card,
+            .message-modal.is-open .message-modal-card { opacity: 1; }
+            .message-modal.is-closing .message-modal-card { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== DEMO TRIGGER ==================== -->
+    <h2 class="demo-title">IAR Animated Message Modal</h2>
+    <button class="primary-btn" id="openDemoModal">Show Message Modal</button>
+    <p style="color: var(--color-text-secondary); font-size: 0.9rem; text-align: center; max-width: 400px;">
+        This modal uses a 3-part coordinated animation: <br>
+        <strong>1.</strong> Paper overlay closes <br>
+        <strong>2.</strong> Elastic card pops in <br>
+        <strong>3.</strong> Anticipatory reverse on exit
+    </p>
+
+    <!-- ==================== MODAL COMPONENT ==================== -->
+    <div class="message-modal" id="messageModal" role="dialog" aria-modal="true" aria-hidden="true">
+        
+        <!-- Paper Overlay -->
+        <div class="message-paper-overlay">
+            <div class="paper paper-left"></div>
+            <div class="paper paper-right"></div>
+        </div>
+
+        <!-- Message Card -->
+        <div class="message-modal-card">
+            <button class="modal-close-btn" id="closeModalBtn" aria-label="Close message">
+                <i class="fas fa-times"></i>
+            </button>
+
+            <div class="message-modal-content">
+                <h2 id="modalTitle">Success!</h2>
+                <p id="modalBody">Your action was completed successfully. This modal uses a custom paper-closing effect with a physical elastic entrance and anticipatory exit.</p>
+                <div style="background: #f1f3f4; padding: var(--spacing-md); border-radius: var(--radius-card); color: var(--color-text-secondary);">
+                    <strong>Tip:</strong> Clicking the backdrop or pressing <kbd>Escape</kbd> will close this modal.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==========================================================
+         JAVASCRIPT (Reusable Modal API)
+         ========================================================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // =============================================
+            // 1. STATE & DOM REFS
+            // =============================================
+            const modal = document.getElementById('messageModal');
+            const closeBtn = document.getElementById('closeModalBtn');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+
+            let lastFocusedElement = null;
+            let isOpen = false;
+            let isAnimating = false;
+
+            // =============================================
+            // 2. CORE API (Reusable across IAR)
+            // =============================================
+            window.IAR_Modal = {
+                /**
+                 * Opens the modal with custom content.
+                 * @param {string} title - The header text.
+                 * @param {string} htmlContent - The HTML body content.
+                 */
+                open: function(title, htmlContent) {
+                    if (isAnimating) return;
+                    if (isOpen) {
+                        // If already open, just update content without re-animating
+                        modalTitle.textContent = title;
+                        modalBody.innerHTML = htmlContent;
+                        return;
+                    }
+
+                    isAnimating = true;
+                    isOpen = true;
+
+                    // 1. Set Content
+                    modalTitle.textContent = title;
+                    modalBody.innerHTML = htmlContent;
+
+                    // 2. Store focus
+                    lastFocusedElement = document.activeElement;
+
+                    // 3. Lock body scroll
+                    document.body.style.overflow = 'hidden';
+
+                    // 4. Make visible and trigger opening animations
+                    modal.setAttribute('aria-hidden', 'false');
+                    modal.classList.add('is-open', 'is-opening');
+
+                    // 5. Move focus to modal
+                    setTimeout(() => modal.focus(), 100);
+
+                    // // 6. Cleanup animation states
+                    // setTimeout(() => {
+                    //     modal.classList.remove('is-opening');
+                    //     isAnimating = false;
+                    // }, 6000);
+                },
+
+                /**
+                 * Closes the modal with the anticipatory exit animation.
+                 */
+                close: function() {
+                    if (isAnimating || !isOpen) return;
+                    
+                    isAnimating = true;
+
+                    // 1. Trigger closing classes
+                    modal.classList.add('is-closing');
+
+                    // 2. Wait for animation to finish, then reset
+                    setTimeout(() => {
+                        modal.classList.remove('is-open', 'is-closing');
+                        modal.setAttribute('aria-hidden', 'true');
+
+                        // 3. Unlock body scroll
+                        document.body.style.overflow = '';
+
+                        // 4. Restore focus
+                        if (lastFocusedElement) {
+                            lastFocusedElement.focus();
+                            lastFocusedElement = null;
+                        }
+
+                        isOpen = false;
+                        isAnimating = false;
+                    }, 500);
+                }
+            };
+
+            // =============================================
+            // 3. EVENT LISTENERS
+            // =============================================
+
+            // Close Button
+            closeBtn.addEventListener('click', window.IAR_Modal.close);
+
+            // Clicking outside the card (on the paper overlay)
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal || e.target.closest('.paper')) {
+                    window.IAR_Modal.close();
+                }
+            });
+
+            // Escape Key
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && isOpen) {
+                    window.IAR_Modal.close();
+                }
+            });
+
+            // Trap focus inside modal (optional but good for accessibility)
+            modal.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    const focusable = modal.querySelectorAll(
+                        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+                    );
+                    const firstFocusable = focusable[0];
+                    const lastFocusable = focusable[focusable.length - 1];
+
+                    if (e.shiftKey && document.activeElement === firstFocusable) {
+                        e.preventDefault();
+                        lastFocusable.focus();
+                    } else if (!e.shiftKey && document.activeElement === lastFocusable) {
+                        e.preventDefault();
+                        firstFocusable.focus();
+                    }
+                }
+            });
+
+            // =============================================
+            // 4. DEMO TRIGGER
+            // =============================================
+            const demoBtn = document.getElementById('openDemoModal');
+            demoBtn.addEventListener('click', function() {
+                window.IAR_Modal.open(
+                    'Message from IAR',
+                    `<p>This is a fully reusable message modal. It demonstrates:</p>
+                     <ul style="padding-left: var(--spacing-lg); color: var(--color-text-secondary); line-height: 2;">
+                         <li><strong>Paper Overlay:</strong> Two white sheets closing together diagonally.</li>
+                         <li><strong>Card Entrance:</strong> Elastic scaling with a slight overshoot.</li>
+                         <li><strong>Card Exit:</strong> Anticipatory scale-up before retracting.</li>
+                     </ul>
+                     <p>You can pass <strong>any HTML</strong> into this modal using the <code>window.IAR_Modal.open(title, html)</code> API.</p>`
+                );
+            });
+
+        })();
+    </script>
+</body>
+</html>

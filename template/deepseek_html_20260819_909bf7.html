@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | IAR Tutorials</title>
+    
+    <!-- CDN for Icons & Markdown Parser -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <style>
+        /* ==========================================================
+           1. GLOBAL DESIGN TOKENS (Shared with all IAR pages)
+           ========================================================== */
+        :root {
+            --color-primary: #1a73e8;
+            --color-on-primary: #ffffff;
+            --color-background: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #202124;
+            --color-text-secondary: #5f6368;
+            --color-border: #dadce0;
+            --color-error: #d93025;
+            --color-shadow: rgba(60, 64, 67, 0.08);
+            --color-shadow-hover: rgba(60, 64, 67, 0.15);
+
+            --radius-card: 18px;
+            --radius-button: 999px;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+            --spacing-xl: 48px;
+
+            --font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            --font-code: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+            --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            --transition-normal: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* ==========================================================
+           2. GLOBAL RESET & BASE
+           ========================================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================
+           3. SHARED COMPONENTS (Header, Footer, Buttons, Modal)
+           ========================================================== */
+        .site-header {
+            position: sticky; top: 0; z-index: 100;
+            background-color: var(--color-background);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(8px);
+        }
+        .site-logo {
+            font-size: 1.125rem; font-weight: 500; color: var(--color-text);
+            text-decoration: none; user-select: none;
+        }
+        .menu-button {
+            background: transparent; border: none; width: 40px; height: 40px;
+            border-radius: 50%; color: var(--color-text-secondary);
+            font-size: 1.25rem; cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+        .menu-button:hover { background: rgba(26, 115, 232, 0.08); color: var(--color-primary); }
+        .menu-modal {
+            position: absolute; top: calc(100% + 12px); right: 0;
+            background: var(--color-surface); min-width: 160px; border-radius: 12px;
+            box-shadow: 0 4px 16px var(--color-shadow-hover); padding: var(--spacing-xs) 0;
+            opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+            transition: opacity 180ms var(--transition-fast), transform 180ms var(--transition-fast);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .menu-modal.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+        .menu-modal button {
+            display: block; width: 100%; text-align: left; background: transparent;
+            border: none; padding: 10px 16px; font-size: 0.875rem; color: var(--color-text);
+            cursor: pointer; transition: background var(--transition-fast); font-family: inherit;
+        }
+        .menu-modal button:hover { background: #f1f3f4; }
+
+        /* Buttons */
+        .primary-btn {
+            background: var(--color-primary); color: var(--color-on-primary);
+            border: none; padding: 10px 24px; border-radius: var(--radius-button);
+            font-weight: 500; cursor: pointer; transition: all var(--transition-fast);
+            font-family: inherit; display: inline-flex; align-items: center; gap: var(--spacing-xs);
+        }
+        .primary-btn:hover { box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3); transform: translateY(-1px); }
+        .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .secondary-btn {
+            background: transparent; color: var(--color-primary); border: 1px solid var(--color-border);
+            padding: 10px 24px; border-radius: var(--radius-button); font-weight: 500;
+            cursor: pointer; transition: all var(--transition-fast); font-family: inherit;
+            display: inline-flex; align-items: center; gap: var(--spacing-xs);
+        }
+        .secondary-btn:hover { background: #f1f3f4; border-color: var(--color-text-secondary); }
+
+        .danger-btn {
+            background: transparent; color: var(--color-error); border: 1px solid var(--color-error);
+            padding: 8px 16px; border-radius: var(--radius-button); font-weight: 500;
+            cursor: pointer; transition: all var(--transition-fast); font-family: inherit;
+        }
+        .danger-btn:hover { background: var(--color-error); color: white; }
+
+        .icon-btn {
+            background: transparent; border: none; color: var(--color-text-secondary);
+            padding: 8px; border-radius: 50%; cursor: pointer; transition: background var(--transition-fast);
+            font-size: 1rem; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover { background: #f1f3f4; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(4px);
+            display: none; justify-content: center; align-items: center; z-index: 999;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            background: var(--color-surface); border-radius: var(--radius-card);
+            padding: var(--spacing-lg); max-width: 400px; width: 90%;
+            box-shadow: 0 20px 60px var(--color-shadow-hover);
+            display: flex; flex-direction: column; gap: var(--spacing-md);
+        }
+        .modal-box h3 { margin-bottom: var(--spacing-xs); }
+        .modal-actions { display: flex; justify-content: flex-end; gap: var(--spacing-sm); }
+
+        .site-footer {
+            text-align: center; padding: var(--spacing-md);
+            color: var(--color-text-secondary); font-size: 0.8rem;
+            border-top: 1px solid var(--color-border); margin-top: auto;
+        }
+
+        /* Inputs */
+        .form-group { display: flex; flex-direction: column; gap: var(--spacing-xs); margin-bottom: var(--spacing-md); }
+        .form-group label { font-weight: 500; font-size: 0.875rem; color: var(--color-text-secondary); }
+        .form-input, .form-select, .form-textarea {
+            padding: 10px 14px; border: 1px solid var(--color-border);
+            border-radius: 8px; font-family: inherit; font-size: 0.95rem;
+            transition: border-color var(--transition-fast); width: 100%;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+        .form-textarea { min-height: 120px; resize: vertical; font-family: var(--font-code); }
+
+        /* ==========================================================
+           4. ADMIN DASHBOARD (Landing Page)
+           ========================================================== */
+        .admin-page { padding: var(--spacing-xl); max-width: 1200px; margin: 0 auto; width: 100%; }
+        .admin-title { font-size: 1.5rem; font-weight: 500; margin-bottom: var(--spacing-lg); text-align: center; }
+        
+        .grid-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: var(--spacing-lg); margin-bottom: var(--spacing-xl);
+        }
+
+        .tutorial-card {
+            background: var(--color-surface); border-radius: var(--radius-card);
+            padding: var(--spacing-lg); box-shadow: 0 2px 8px var(--color-shadow);
+            cursor: pointer; transition: all var(--transition-fast);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            border: 1px solid transparent; position: relative;
+        }
+        .tutorial-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px var(--color-shadow-hover); border-color: var(--color-primary); }
+        .tutorial-card .card-icon { font-size: 3rem; margin-bottom: var(--spacing-sm); color: var(--color-primary); }
+        .tutorial-card h3 { margin-bottom: var(--spacing-xs); }
+        .tutorial-card p { color: var(--color-text-secondary); font-size: 0.875rem; line-height: 1.5; margin-bottom: var(--spacing-md); }
+        .tutorial-card .meta { font-size: 0.75rem; color: var(--color-text-secondary); }
+        .tutorial-card .status-badge {
+            position: absolute; top: 12px; right: 12px;
+            padding: 4px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+        }
+        .status-badge.published { background: #e6f4ea; color: #1e8e3e; }
+        .status-badge.draft { background: #fef7e0; color: #ea8600; }
+
+        /* New Card */
+        .new-tutorial-card {
+            border: 2px dashed var(--color-border); background: transparent; box-shadow: none;
+        }
+        .new-tutorial-card:hover { border-color: var(--color-primary); background: rgba(26, 115, 232, 0.02); }
+        .new-tutorial-card .add-icon {
+            width: 64px; height: 64px; border-radius: 50%; background: var(--color-primary);
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; margin-bottom: var(--spacing-sm); transition: transform var(--transition-fast);
+        }
+        .new-tutorial-card:hover .add-icon { transform: scale(1.1); }
+
+        .empty-state { text-align: center; padding: var(--spacing-xl) 0; }
+        .empty-state h3 { margin-bottom: var(--spacing-xs); color: var(--color-text-secondary); }
+        .empty-state p { color: var(--color-text-secondary); margin-bottom: var(--spacing-lg); }
+
+        /* ==========================================================
+           5. TUTORIAL EDITOR PAGE
+           ========================================================== */
+        .editor-page { max-width: 1400px; margin: 0 auto; width: 100%; padding: var(--spacing-lg); }
+        .editor-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+            gap: var(--spacing-md); margin-bottom: var(--spacing-lg);
+        }
+        .editor-header-left { display: flex; align-items: center; gap: var(--spacing-md); }
+        .editor-header-left h2 { font-weight: 500; }
+
+        .editor-layout {
+            display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-lg);
+            align-items: start;
+        }
+
+        /* Editor Left: Form */
+        .editor-sidebar {
+            background: var(--color-surface); padding: var(--spacing-lg);
+            border-radius: var(--radius-card); box-shadow: 0 2px 8px var(--color-shadow);
+        }
+        .chapter-list { display: flex; flex-direction: column; gap: var(--spacing-xs); margin: var(--spacing-md) 0; }
+        .chapter-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 14px; border-radius: 8px; background: var(--color-background);
+            border: 1px solid transparent; cursor: pointer; transition: all var(--transition-fast);
+        }
+        .chapter-item:hover { border-color: var(--color-border); }
+        .chapter-item.active { border-color: var(--color-primary); background: rgba(26, 115, 232, 0.05); }
+        .chapter-item .item-actions { display: flex; gap: 4px; }
+        
+        .visual-editor-tabs {
+            display: flex; gap: 0; border: 1px solid var(--color-border); border-radius: 8px;
+            overflow: hidden; margin-bottom: var(--spacing-md);
+        }
+        .visual-editor-tabs button {
+            flex: 1; padding: 8px; background: var(--color-surface); border: none;
+            border-right: 1px solid var(--color-border); cursor: pointer; font-family: inherit;
+            transition: background var(--transition-fast); color: var(--color-text-secondary);
+        }
+        .visual-editor-tabs button:last-child { border-right: none; }
+        .visual-editor-tabs button.active { background: var(--color-primary); color: white; }
+
+        /* Editor Right: Live Preview */
+        .preview-container {
+            background: var(--color-surface); border-radius: var(--radius-card);
+            box-shadow: 0 2px 8px var(--color-shadow); overflow: hidden;
+            display: flex; flex-direction: column; height: fit-content;
+            position: sticky; top: 100px;
+        }
+        .preview-header {
+            background: #f1f3f4; padding: var(--spacing-sm) var(--spacing-md);
+            border-bottom: 1px solid var(--color-border);
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.75rem; font-weight: 600; color: var(--color-text-secondary);
+        }
+        .preview-iframe {
+            width: 100%; height: 500px; border: none; display: block;
+        }
+        .preview-controls { display: flex; gap: var(--spacing-xs); }
+        .preview-controls button { background: transparent; border: 1px solid var(--color-border); border-radius: 4px; padding: 4px 8px; cursor: pointer; font-size: 0.75rem; transition: background var(--transition-fast); }
+        .preview-controls button:hover { background: #e8eaed; }
+
+        /* ==========================================================
+           6. RESPONSIVE
+           ========================================================== */
+        @media (max-width: 1024px) {
+            .editor-layout { grid-template-columns: 1fr; }
+            .preview-container { position: static; }
+            .preview-iframe { height: 350px; }
+        }
+        @media (max-width: 600px) {
+            .site-header { padding: var(--spacing-sm) var(--spacing-md); }
+            .editor-header { flex-direction: column; align-items: stretch; }
+            .grid-container { grid-template-columns: 1fr; }
+            .admin-page, .editor-page { padding: var(--spacing-md); }
+            .preview-iframe { height: 250px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+        <a href="#" class="site-logo" id="backToDashboardBtn">IAR Tutorials</a>
+        <div style="position: relative;">
+            <button class="menu-button" id="menuToggle" aria-label="Open menu">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <div class="menu-modal" id="dropdownMenu" role="menu">
+                <button role="menuitem">Sign in</button>
+                <button role="menuitem">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main id="appContainer">
+        <!-- Views are injected here by JavaScript -->
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        IAR Tutorials &copy; 2026
+    </footer>
+
+    <!-- ==================== CONFIRMATION MODAL ==================== -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-box">
+            <h3 id="modalTitle">Delete this item?</h3>
+            <p id="modalMessage">This action cannot be undone.</p>
+            <div class="modal-actions">
+                <button class="secondary-btn" id="modalCancelBtn">Cancel</button>
+                <button class="danger-btn" id="modalConfirmBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================================
+         JAVASCRIPT (Modular, Mock Data Layer, No Frameworks)
+         ========================================================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // =============================================
+            // 1. MOCK DATA LAYER (Simulates Database)
+            // =============================================
+            let tutorials = [{
+                id: 'python',
+                title: 'Python',
+                description: 'Learn Python from the fundamentals to advanced programming.',
+                logo: 'fa-brands fa-python',
+                status: 'published',
+                chapters: [
+                    {
+                        id: 'intro-python',
+                        title: 'Introduction to Python',
+                        content: '# Python Basics\n\nPython is a high-level, interpreted programming language.\n\n```python\nprint("Hello, World!")\n```',
+                        visual: { 
+                            html: '<div class="package-icon">Python</div><div class="computer">Computer</div>', 
+                            css: '.package-icon { color: #1a73e8; font-size: 2rem; animation: fall 3s infinite; } .computer { font-size: 3rem; margin-top: 80px; } @keyframes fall { 0% { transform: translateY(-60px); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(60px); opacity: 0; } }',
+                            js: '' 
+                        }
+                    }
+                ]
+            }, {
+                id: 'django',
+                title: 'Django',
+                description: 'Build powerful web applications with Python and Django.',
+                logo: 'fa-brands fa-python',
+                status: 'draft',
+                chapters: []
+            }];
+
+            // =============================================
+            // 2. STATE & DOM REFS
+            // =============================================
+            const app = document.getElementById('appContainer');
+            const modal = document.getElementById('confirmModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMsg = document.getElementById('modalMessage');
+            const modalConfirm = document.getElementById('modalConfirmBtn');
+            const modalCancel = document.getElementById('modalCancelBtn');
+            const backBtn = document.getElementById('backToDashboardBtn');
+
+            let currentView = 'dashboard'; // 'dashboard' or 'editor'
+            let activeTutorialId = null;
+            let activeChapterIndex = 0;
+            let visualTab = 'html';
+
+            // =============================================
+            // 3. RENDER ENGINE: DASHBOARD
+            // =============================================
+            function renderDashboard() {
+                currentView = 'dashboard';
+                app.innerHTML = `
+                    <div class="admin-page">
+                        <h1 class="admin-title">Your Tutorials</h1>
+                        <div class="grid-container" id="cardGrid"></div>
+                    </div>
+                `;
+                const grid = document.getElementById('cardGrid');
+                
+                if (tutorials.length === 0) {
+                    grid.innerHTML = `
+                        <div class="empty-state" style="grid-column: 1 / -1;">
+                            <h3>No tutorials yet</h3>
+                            <p>Create your first tutorial to get started.</p>
+                            <button class="primary-btn" onclick="window.handleNewTutorial()">+ New Tutorial</button>
+                        </div>
+                    `;
+                } else {
+                    tutorials.forEach(tut => {
+                        const card = document.createElement('div');
+                        card.className = 'tutorial-card';
+                        card.innerHTML = `
+                            <span class="status-badge ${tut.status}">${tut.status}</span>
+                            <div class="card-icon"><i class="${tut.logo}"></i></div>
+                            <h3>${tut.title}</h3>
+                            <p>${tut.description}</p>
+                            <span class="meta">${tut.chapters.length} chapters</span>
+                        `;
+                        card.addEventListener('click', () => openEditor(tut.id));
+                        grid.appendChild(card);
+                    });
+
+                    // New Tutorial Card
+                    const newCard = document.createElement('div');
+                    newCard.className = 'tutorial-card new-tutorial-card';
+                    newCard.innerHTML = `
+                        <div class="add-icon"><i class="fas fa-plus"></i></div>
+                        <h3>New Tutorial</h3>
+                    `;
+                    newCard.addEventListener('click', handleNewTutorial);
+                    grid.appendChild(newCard);
+                }
+            }
+
+            // =============================================
+            // 4. RENDER ENGINE: EDITOR
+            // =============================================
+            function openEditor(id) {
+                const tut = tutorials.find(t => t.id === id);
+                if (!tut) return;
+                
+                activeTutorialId = id;
+                currentView = 'editor';
+                if(tut.chapters.length === 0) activeChapterIndex = -1;
+                else if(activeChapterIndex >= tut.chapters.length) activeChapterIndex = tut.chapters.length - 1;
+
+                renderEditor();
+            }
+
+            function renderEditor() {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                const chapter = activeChapterIndex >= 0 ? tut.chapters[activeChapterIndex] : null;
+
+                app.innerHTML = `
+                    <div class="editor-page">
+                        <div class="editor-header">
+                            <div class="editor-header-left">
+                                <button class="secondary-btn" id="backToDashBtn"><i class="fas fa-arrow-left"></i> Back</button>
+                                <h2>${tut.title}</h2>
+                            </div>
+                            <div style="display:flex; gap:var(--spacing-sm); flex-wrap:wrap;">
+                                <button class="danger-btn" id="deleteTutBtn">Delete Tutorial</button>
+                                <button class="primary-btn" id="saveTutBtn"><i class="fas fa-save"></i> Save Tutorial</button>
+                            </div>
+                        </div>
+
+                        <div class="editor-layout">
+                            <!-- LEFT: EDITOR -->
+                            <div class="editor-sidebar">
+                                <div class="form-group">
+                                    <label>Tutorial Title</label>
+                                    <input class="form-input" id="editTitle" value="${tut.title}" />
+                                </div>
+                                <div class="form-group">
+                                    <label>Tutorial Description</label>
+                                    <textarea class="form-textarea" id="editDesc">${tut.description}</textarea>
+                                </div>
+                                <div class="form-group" style="display:grid; grid-template-columns: 1fr 1fr; gap:var(--spacing-md);">
+                                    <div>
+                                        <label>Status</label>
+                                        <select class="form-select" id="editStatus">
+                                            <option value="draft" ${tut.status==='draft'?'selected':''}>Draft</option>
+                                            <option value="published" ${tut.status==='published'?'selected':''}>Published</option>
+                                        </select>
+                                    </div>
+                                    <div style="display:flex; align-items:flex-end;">
+                                        <button class="secondary-btn" style="width:100%;" id="addChapterBtn"><i class="fas fa-plus"></i> Add Chapter</button>
+                                    </div>
+                                </div>
+
+                                <hr style="border:none; border-top:1px solid var(--color-border); margin:var(--spacing-md) 0;">
+                                <label style="font-weight:500; font-size:0.875rem; color:var(--color-text-secondary);">Chapters</label>
+                                <div class="chapter-list" id="chapterList"></div>
+
+                                ${chapter ? `
+                                    <hr style="border:none; border-top:1px solid var(--color-border); margin:var(--spacing-md) 0;">
+                                    <div class="form-group">
+                                        <label>Chapter Title</label>
+                                        <input class="form-input" id="editChapterTitle" value="${chapter.title}" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Chapter Content (Markdown)</label>
+                                        <textarea class="form-textarea" id="editChapterContent" style="min-height:200px;">${chapter.content}</textarea>
+                                    </div>
+
+                                    <div style="margin-top:var(--spacing-md);">
+                                        <label style="font-weight:500; font-size:0.875rem; color:var(--color-text-secondary); display:block; margin-bottom:var(--spacing-xs);">Visual Illustration</label>
+                                        <div class="visual-editor-tabs">
+                                            <button class="${visualTab==='html'?'active':''}" data-tab="html">HTML</button>
+                                            <button class="${visualTab==='css'?'active':''}" data-tab="css">CSS</button>
+                                            <button class="${visualTab==='js'?'active':''}" data-tab="js">JS</button>
+                                        </div>
+                                        <textarea class="form-textarea" id="editVisualCode" style="min-height:150px; font-family:var(--font-code);">${chapter.visual[visualTab] || ''}</textarea>
+                                    </div>
+                                ` : `
+                                    <div style="text-align:center; padding:var(--spacing-lg); color:var(--color-text-secondary);">
+                                        <i class="fas fa-book-open" style="font-size:2rem; margin-bottom:var(--spacing-sm); display:block;"></i>
+                                        No chapters yet. Click "Add Chapter" to begin.
+                                    </div>
+                                `}
+                            </div>
+
+                            <!-- RIGHT: PREVIEW -->
+                            <div class="preview-container">
+                                <div class="preview-header">
+                                    <span>Live Preview</span>
+                                    <div class="preview-controls">
+                                        <button onclick="window.restartPreview()"><i class="fas fa-redo"></i> Restart</button>
+                                    </div>
+                                </div>
+                                <iframe class="preview-iframe" id="previewIframe" srcdoc="<html><body style='background:#fafafa; display:flex; align-items:center; justify-content:center; height:100%; color:#5f6368;'>Select a chapter to see visual preview</body></html>"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Populate Chapter List
+                const list = document.getElementById('chapterList');
+                tut.chapters.forEach((ch, idx) => {
+                    const item = document.createElement('div');
+                    item.className = `chapter-item ${idx === activeChapterIndex ? 'active' : ''}`;
+                    item.innerHTML = `
+                        <span style="font-weight:500;">${ch.title}</span>
+                        <div class="item-actions">
+                            <button class="icon-btn chapter-up" data-idx="${idx}"><i class="fas fa-arrow-up"></i></button>
+                            <button class="icon-btn chapter-down" data-idx="${idx}"><i class="fas fa-arrow-down"></i></button>
+                            <button class="icon-btn chapter-delete" data-idx="${idx}" style="color:var(--color-error);"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                    item.addEventListener('click', (e) => {
+                        if(e.target.closest('.item-actions')) return;
+                        activeChapterIndex = idx;
+                        renderEditor();
+                    });
+                    list.appendChild(item);
+                });
+
+                // Re-bind events
+                document.getElementById('backToDashBtn').addEventListener('click', renderDashboard);
+                document.getElementById('saveTutBtn').addEventListener('click', saveTutorial);
+                document.getElementById('addChapterBtn').addEventListener('click', handleAddChapter);
+                document.getElementById('deleteTutBtn').addEventListener('click', () => openModal('Delete Tutorial', 'Are you sure you want to delete this entire tutorial? This cannot be undone.', deleteTutorial));
+
+                if (chapter) {
+                    document.getElementById('editChapterTitle').addEventListener('input', handleEditorInput);
+                    document.getElementById('editChapterContent').addEventListener('input', handleEditorInput);
+                    document.getElementById('editVisualCode').addEventListener('input', handleEditorInput);
+                    document.querySelectorAll('.visual-editor-tabs button').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            visualTab = e.target.dataset.tab;
+                            renderEditor();
+                        });
+                    });
+                    // Reorder & Delete buttons
+                    document.querySelectorAll('.chapter-up').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); moveChapter(parseInt(e.target.dataset.idx), -1); }));
+                    document.querySelectorAll('.chapter-down').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); moveChapter(parseInt(e.target.dataset.idx), 1); }));
+                    document.querySelectorAll('.chapter-delete').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); openModal('Delete Chapter', `Are you sure you want to delete "${tut.chapters[parseInt(e.target.dataset.idx)].title}"?`, () => deleteChapter(parseInt(e.target.dataset.idx))); }));
+                }
+
+                updatePreview();
+            }
+
+            // =============================================
+            // 5. EDITOR LOGIC & DATA MANIPULATION
+            // =============================================
+            function saveTutorial() {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                tut.title = document.getElementById('editTitle').value;
+                tut.description = document.getElementById('editDesc').value;
+                tut.status = document.getElementById('editStatus').value;
+                
+                if(activeChapterIndex >= 0) {
+                    const ch = tut.chapters[activeChapterIndex];
+                    ch.title = document.getElementById('editChapterTitle').value;
+                    ch.content = document.getElementById('editChapterContent').value;
+                    ch.visual[visualTab] = document.getElementById('editVisualCode').value;
+                }
+
+                alert('Tutorial Saved Successfully! (Mock Data Updated)');
+                renderEditor(); // Refresh visual state
+            }
+
+            function handleAddChapter() {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                const newId = `ch-${Date.now()}`;
+                tut.chapters.push({
+                    id: newId,
+                    title: 'New Chapter',
+                    content: '# New Chapter\n\nStart writing your content here...\n\n```javascript\nconsole.log("Hello");\n```',
+                    visual: { html: '<div class="box"></div>', css: '.box { width: 50px; height: 50px; background: #1a73e8; animation: spin 2s infinite; } @keyframes spin { 100% { transform: rotate(360deg); } }', js: '' }
+                });
+                activeChapterIndex = tut.chapters.length - 1;
+                renderEditor();
+            }
+
+            function deleteTutorial() {
+                tutorials = tutorials.filter(t => t.id !== activeTutorialId);
+                closeModal();
+                renderDashboard();
+            }
+
+            function deleteChapter(idx) {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                tut.chapters.splice(idx, 1);
+                if(activeChapterIndex >= tut.chapters.length) activeChapterIndex = tut.chapters.length - 1;
+                closeModal();
+                renderEditor();
+            }
+
+            function moveChapter(idx, direction) {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                const newIdx = idx + direction;
+                if(newIdx < 0 || newIdx >= tut.chapters.length) return;
+                [tut.chapters[idx], tut.chapters[newIdx]] = [tut.chapters[newIdx], tut.chapters[idx]];
+                activeChapterIndex = newIdx;
+                renderEditor();
+            }
+
+            function handleEditorInput() {
+                // Debounce auto-update preview
+                clearTimeout(window._previewTimer);
+                window._previewTimer = setTimeout(updatePreview, 300);
+            }
+
+            function handleNewTutorial() {
+                const id = `tut-${Date.now()}`;
+                tutorials.push({
+                    id: id, title: 'New Tutorial', description: 'Write a description...', logo: 'fa-solid fa-code', status: 'draft', chapters: []
+                });
+                openEditor(id);
+            }
+
+            // =============================================
+            // 6. PREVIEW ENGINE (Isolated Iframe)
+            // =============================================
+            function updatePreview() {
+                const tut = tutorials.find(t => t.id === activeTutorialId);
+                const ch = activeChapterIndex >= 0 ? tut.chapters[activeChapterIndex] : null;
+                const iframe = document.getElementById('previewIframe');
+                if(!iframe || !ch) return;
+
+                const html = ch.visual.html || '';
+                const css = ch.visual.css || '';
+                const js = ch.visual.js || '';
+
+                const doc = `
+                    <html>
+                    <head>
+                        <style>
+                            body { margin:0; padding:20px; background:#fafafa; display:flex; justify-content:center; align-items:center; min-height:100%; font-family:sans-serif; }
+                            .visual-scene { width:100%; display:flex; flex-direction:column; align-items:center; }
+                            ${css}
+                        </style>
+                    </head>
+                    <body>
+                        <div class="visual-scene">${html}</div>
+                        <script>
+                            try { ${js} } catch(e) { console.error(e); }
+                        <\/script>
+                    </body>
+                    </html>
+                `;
+                iframe.srcdoc = doc;
+            }
+
+            window.restartPreview = function() {
+                updatePreview();
+            };
+
+            // =============================================
+            // 7. MODAL SYSTEM
+            // =============================================
+            let modalCallback = null;
+            function openModal(title, msg, callback) {
+                modalTitle.textContent = title;
+                modalMsg.textContent = msg;
+                modalCallback = callback;
+                modal.classList.add('open');
+            }
+            function closeModal() {
+                modal.classList.remove('open');
+                modalCallback = null;
+            }
+            modalCancel.addEventListener('click', closeModal);
+            modalConfirm.addEventListener('click', () => {
+                if(modalCallback) modalCallback();
+            });
+
+            // =============================================
+            // 8. MENU SYSTEM (Global shared behavior)
+            // =============================================
+            const menuToggle = document.getElementById('menuToggle');
+            const dropdown = document.getElementById('dropdownMenu');
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!dropdown.contains(e.target) && e.target !== menuToggle && !menuToggle.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') dropdown.classList.remove('open');
+                if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+            });
+            
+            backBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                if(currentView === 'editor') renderDashboard();
+            });
+
+            // Expose globals for inline onclick binding
+            window.handleNewTutorial = handleNewTutorial;
+            window.restartPreview = window.restartPreview;
+
+            // =============================================
+            // 9. INITIALIZATION
+            // =============================================
+            renderDashboard();
+
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role == resource.data.role; // users cannot self-promote to admin
+      allow delete: if false;
+    }
+
+    match /tutorials/{tutorialId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /inquiries/{inquiryId} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == inquiryId);
+        allow create: if isSignedIn() && request.auth.uid == inquiryId &&
+          request.resource.data.userId == request.auth.uid;
+        allow update: if isAdmin() || (isSignedIn() && request.auth.uid == inquiryId);
+        allow delete: if isAdmin();
+
+        match /replies/{replyId} {
+          allow read: if isAdmin() || (isSignedIn() && request.auth.uid == inquiryId);
+          allow create: if isSignedIn() &&
+            request.resource.data.senderId == request.auth.uid &&
+            (
+              (request.auth.uid == inquiryId && request.resource.data.senderRole == 'user') ||
+              (isAdmin() && request.resource.data.senderRole == 'admin')
+            );
+          allow update: if false;
+          allow delete: if isAdmin();
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter Tutorial | IAR Tutorials</title>
+    
+    <!-- CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ==========================================================
+           1. GLOBAL DESIGN TOKENS (Compatible with IAR Home Page)
+           ========================================================== */
+        :root {
+            /* Colors */
+            --color-primary: #1a73e8;
+            --color-on-primary: #ffffff;
+            --color-background: #fafafa;
+            --color-surface: #ffffff;
+            --color-text: #202124;
+            --color-text-secondary: #5f6368;
+            --color-border: #dadce0;
+            --color-shadow: rgba(60, 64, 67, 0.08);
+            --color-shadow-hover: rgba(60, 64, 67, 0.15);
+
+            /* Spacing & Shape */
+            --radius-card: 18px;
+            --radius-button: 999px;
+            --spacing-xs: 8px;
+            --spacing-sm: 16px;
+            --spacing-md: 24px;
+            --spacing-lg: 32px;
+            --spacing-xl: 48px;
+
+            /* Typography */
+            --font-family: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            --font-code: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+            /* Transitions */
+            --transition-fast: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+            --transition-normal: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* ==========================================================
+           2. GLOBAL RESET & BASE
+           ========================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--color-background);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================
+           3. GLOBAL HEADER (Reused from Home Page)
+           ========================================================== */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: var(--color-background);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .site-logo {
+            font-size: 1.125rem;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            color: var(--color-text);
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .menu-button {
+            position: relative;
+            background: transparent;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            color: var(--color-text-secondary);
+            font-size: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background var(--transition-fast), color var(--transition-fast);
+        }
+        .menu-button:hover {
+            background: rgba(26, 115, 232, 0.08);
+            color: var(--color-primary);
+        }
+
+        .menu-modal {
+            position: absolute;
+            top: calc(100% + 12px);
+            right: 0;
+            background: var(--color-surface);
+            min-width: 160px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px var(--color-shadow-hover);
+            padding: var(--spacing-xs) 0;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.96);
+            pointer-events: none;
+            transition: opacity 180ms var(--transition-fast), transform 180ms var(--transition-fast);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .menu-modal.open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        .menu-modal button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            padding: 10px 16px;
+            font-size: 0.875rem;
+            color: var(--color-text);
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            font-family: inherit;
+        }
+        .menu-modal button:hover {
+            background: #f1f3f4;
+        }
+
+        /* ==========================================================
+           4. TUTORIAL PAGE LAYOUT
+           ========================================================== */
+        .tutorial-page {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: var(--spacing-lg);
+        }
+
+        .tutorial-chapter {
+            background: var(--color-surface);
+            border-radius: var(--radius-card);
+            box-shadow: 0 4px 20px var(--color-shadow);
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+            transition: opacity 200ms var(--transition-fast), transform 200ms var(--transition-fast);
+        }
+        
+        /* Used for page transition animation */
+        .tutorial-chapter.fade-out {
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        /* ==========================================================
+           5. LEFT SIDE: VISUAL ANIMATION AREA
+           ========================================================== */
+        .chapter-visual {
+            background: #f8f9fa; /* Very light gray to differentiate visual area */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: var(--spacing-lg);
+            min-height: 400px;
+            border-right: 1px solid var(--color-border);
+        }
+
+        /* The canvas for animations */
+        .visual-scene {
+            width: 100%;
+            height: 320px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- ANIMATION: COMPONENT MERGE --- */
+        .component-scene {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-md);
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .component-pieces-container {
+            display: flex;
+            gap: var(--spacing-sm);
+            position: absolute;
+            top: 10%;
+            animation: piecesFloat 4s ease-in-out infinite;
+        }
+        
+        .component-piece {
+            background: var(--color-primary);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            transition: all 0.5s ease;
+        }
+
+        .component-target {
+            width: 200px;
+            height: 120px;
+            border: 2px dashed var(--color-primary);
+            border-radius: var(--radius-card);
+            position: absolute;
+            bottom: 20%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--color-text-secondary);
+            font-size: 0.9rem;
+            background: rgba(26, 115, 232, 0.05);
+            transition: all 0.5s ease;
+        }
+
+        /* Animation Keyframes for Component Merge */
+        @keyframes piecesFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .component-scene.active-anim .component-piece {
+            animation: mergeIntoContainer 3s ease-in-out infinite;
+        }
+        
+        .component-scene.active-anim .component-piece:nth-child(1) { animation-delay: 0.1s; }
+        .component-scene.active-anim .component-piece:nth-child(2) { animation-delay: 0.4s; }
+        .component-scene.active-anim .component-piece:nth-child(3) { animation-delay: 0.7s; }
+
+        @keyframes mergeIntoContainer {
+            0% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: translateY(100px) scale(0.8) rotate(10deg); opacity: 0.5; }
+            75% { transform: translateY(120px) scale(0) rotate(20deg); opacity: 0; }
+            76%, 100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* --- ANIMATION: INSTALLATION --- */
+        .install-scene {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 100%;
+            position: relative;
+            width: 100%;
+        }
+
+        .package-icon {
+            font-size: 3rem;
+            color: var(--color-primary);
+            position: absolute;
+            top: 0;
+            animation: packageDownload 3s ease-in-out infinite;
+        }
+
+        .computer-icon {
+            font-size: 4rem;
+            color: var(--color-text-secondary);
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes packageDownload {
+            0% { transform: translateY(-50px); opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; transform: translateY(180px); }
+            100% { transform: translateY(180px); opacity: 0; }
+        }
+
+        /* ==========================================================
+           6. RIGHT SIDE: CHAPTER CONTENT
+           ========================================================== */
+        .chapter-content {
+            padding: var(--spacing-xl);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .chapter-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--color-primary);
+            font-weight: 600;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .chapter-title {
+            font-size: 1.75rem;
+            font-weight: 500;
+            margin-bottom: var(--spacing-md);
+            letter-spacing: -0.02em;
+        }
+
+        .chapter-description {
+            color: var(--color-text-secondary);
+            line-height: 1.7;
+            margin-bottom: var(--spacing-lg);
+            font-size: 1rem;
+        }
+
+        /* Code Block */
+        .code-block-wrapper {
+            position: relative;
+            background: #1e1e1e; /* Dark theme */
+            border-radius: var(--radius-card);
+            overflow: hidden;
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .code-block {
+            padding: var(--spacing-md);
+            overflow-x: auto;
+            font-family: var(--font-code);
+            font-size: 0.9rem;
+            color: #d4d4d4;
+            white-space: pre;
+        }
+
+        .code-copy-button {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #cccccc;
+            padding: 4px 12px;
+            border-radius: var(--radius-button);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: background var(--transition-fast), color var(--transition-fast);
+            font-family: inherit;
+        }
+        .code-copy-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+        .code-copy-button.copied {
+            background: #2e7d32;
+            color: white;
+        }
+
+        /* Navigation */
+        .chapter-navigation {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--spacing-sm);
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid var(--color-border);
+            padding: 10px 24px;
+            border-radius: var(--radius-button);
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+        .nav-btn:not(:disabled):hover {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            color: var(--color-on-primary);
+        }
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================
+           7. GLOBAL FOOTER
+           ========================================================== */
+        .site-footer {
+            text-align: center;
+            padding: var(--spacing-md);
+            color: var(--color-text-secondary);
+            font-size: 0.8rem;
+            border-top: 1px solid var(--color-border);
+            margin-top: auto;
+        }
+
+        /* ==========================================================
+           8. RESPONSIVE DESIGN
+           ========================================================== */
+        @media (max-width: 900px) {
+            .tutorial-chapter {
+                grid-template-columns: 1fr;
+                max-width: 700px;
+            }
+            .chapter-visual {
+                border-right: none;
+                border-bottom: 1px solid var(--color-border);
+                min-height: 300px;
+            }
+            .visual-scene { height: 250px; }
+            .chapter-content { padding: var(--spacing-lg); }
+            .chapter-title { font-size: 1.5rem; }
+        }
+
+        @media (max-width: 480px) {
+            .site-header { padding: var(--spacing-sm) var(--spacing-md); }
+            .tutorial-page { padding: var(--spacing-sm); }
+            .chapter-content { padding: var(--spacing-md); }
+            .chapter-navigation { flex-direction: column; }
+            .nav-btn { justify-content: center; width: 100%; }
+            .visual-scene { height: 200px; }
+            .component-target { width: 140px; height: 80px; }
+            .package-icon { font-size: 2.5rem; }
+            .computer-icon { font-size: 3rem; }
+            @keyframes packageDownload {
+                0% { transform: translateY(-30px); opacity: 0; }
+                20% { opacity: 1; }
+                80% { opacity: 1; transform: translateY(120px); }
+                100% { transform: translateY(120px); opacity: 0; }
+            }
+            @keyframes mergeIntoContainer {
+                0% { transform: translateY(0) scale(1); opacity: 1; }
+                50% { transform: translateY(60px) scale(0.8); opacity: 0.5; }
+                75% { transform: translateY(80px) scale(0); opacity: 0; }
+                76%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+            }
+        }
+
+        /* ==========================================================
+           9. ACCESSIBILITY: REDUCED MOTION
+           ========================================================== */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+            .component-piece { animation: none !important; opacity: 1 !important; transform: none !important; }
+            .package-icon { animation: none !important; top: 20%; opacity: 1 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== HEADER ==================== -->
+    <header class="site-header">
+        <a href="#" class="site-logo" onclick="alert('Navigate to Home Page here')">IAR Tutorials</a>
+        <div style="position: relative;">
+            <button class="menu-button" id="menuToggle" aria-label="Open menu">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+            <div class="menu-modal" id="dropdownMenu" role="menu">
+                <button role="menuitem">Sign in</button>
+                <button role="menuitem">Sign out</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="tutorial-page">
+        <div class="tutorial-chapter" id="chapterContainer">
+            
+            <!-- Left: Visual -->
+            <section class="chapter-visual">
+                <div class="visual-scene" id="visualScene">
+                    <!-- Scenes are injected here by JavaScript -->
+                </div>
+            </section>
+
+            <!-- Right: Content -->
+            <article class="chapter-content">
+                <div class="chapter-label" id="chapterLabel">CHAPTER 00</div>
+                <h1 class="chapter-title" id="chapterTitle">Loading...</h1>
+                <p class="chapter-description" id="chapterDesc">Loading content...</p>
+
+                <div class="code-block-wrapper">
+                    <button class="code-copy-button" id="codeCopyBtn">Copy</button>
+                    <code class="code-block" id="codeBlock">// Loading code...</code>
+                </div>
+
+                <div class="chapter-navigation">
+                    <button class="nav-btn" id="prevBtn"><i class="fas fa-arrow-left"></i> Previous</button>
+                    <button class="nav-btn" id="nextBtn">Next <i class="fas fa-arrow-right"></i></button>
+                </div>
+            </article>
+            
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="site-footer">
+        IAR Tutorials &copy; 2026
+    </footer>
+
+    <!-- ==========================================================
+         JAVASCRIPT (Vanilla, Modular Architecture)
+         ========================================================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // =============================================
+            // 1. CHAPTER DATA ARCHITECTURE
+            // =============================================
+            const chapters = [{
+                id: 'intro',
+                label: 'Chapter 01',
+                title: 'Introduction to Components',
+                description: 'React applications are built using isolated, reusable pieces called "components". Think of them like building blocks that combine to create a complete interface.',
+                code: 'function MyComponent() {\n  return <h1>Hello, World!</h1>;\n}',
+                visual: 'components'
+            }, {
+                id: 'install',
+                label: 'Chapter 02',
+                title: 'Installing React',
+                description: 'React can be installed using npm. The following command creates a new Vite-powered React project, which gives you a fast development environment.',
+                code: 'npm create vite@latest my-react-app -- --template react',
+                visual: 'install'
+            }, {
+                id: 'rendering',
+                label: 'Chapter 03',
+                title: 'Rendering Elements',
+                description: 'React elements are the smallest building blocks. In the browser, React uses a virtual DOM to efficiently update what the user sees, only changing what is necessary.',
+                code: 'const element = <h1>Welcome to React</h1>;\nReactDOM.createRoot(document.getElementById("root")).render(element);',
+                visual: 'components'
+            }];
+
+            // =============================================
+            // 2. DOM REFS & STATE
+            // =============================================
+            const container = document.getElementById('chapterContainer');
+            const labelEl = document.getElementById('chapterLabel');
+            const titleEl = document.getElementById('chapterTitle');
+            const descEl = document.getElementById('chapterDesc');
+            const codeEl = document.getElementById('codeBlock');
+            const copyBtn = document.getElementById('codeCopyBtn');
+            const visualScene = document.getElementById('visualScene');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            // Menu refs
+            const menuToggle = document.getElementById('menuToggle');
+            const dropdown = document.getElementById('dropdownMenu');
+
+            let currentChapterIndex = 0;
+            let isTransitioning = false;
+
+            // =============================================
+            // 3. VISUAL SCENE FACTORY
+            // =============================================
+            function renderVisual(type) {
+                visualScene.innerHTML = '';
+                visualScene.className = 'visual-scene';
+
+                if (type === 'components') {
+                    // Component Building Scene
+                    const scene = document.createElement('div');
+                    scene.className = 'component-scene active-anim';
+                    
+                    const piecesContainer = document.createElement('div');
+                    piecesContainer.className = 'component-pieces-container';
+                    
+                    const pieces = ['Header', 'Image', 'Text'];
+                    pieces.forEach(p => {
+                        const piece = document.createElement('div');
+                        piece.className = 'component-piece';
+                        piece.textContent = p;
+                        piecesContainer.appendChild(piece);
+                    });
+
+                    const target = document.createElement('div');
+                    target.className = 'component-target';
+                    target.innerHTML = 'COMPONENT';
+                    
+                    scene.appendChild(piecesContainer);
+                    scene.appendChild(target);
+                    visualScene.appendChild(scene);
+
+                } else if (type === 'install') {
+                    // Installation Download Scene
+                    const scene = document.createElement('div');
+                    scene.className = 'install-scene';
+                    
+                    const packageIcon = document.createElement('i');
+                    packageIcon.className = 'package-icon fas fa-cube';
+                    
+                    const computerIcon = document.createElement('i');
+                    computerIcon.className = 'computer-icon fas fa-desktop';
+                    
+                    scene.appendChild(packageIcon);
+                    scene.appendChild(computerIcon);
+                    visualScene.appendChild(scene);
+                }
+            }
+
+            // =============================================
+            // 4. RENDER CHAPTER FUNCTION
+            // =============================================
+            function renderChapter(index) {
+                if (isTransitioning) return;
+                const chapter = chapters[index];
+                if (!chapter) return;
+
+                isTransitioning = true;
+                
+                // Fade out current chapter
+                container.classList.add('fade-out');
+
+                setTimeout(() => {
+                    // Update Content
+                    labelEl.textContent = chapter.label;
+                    titleEl.textContent = chapter.title;
+                    descEl.textContent = chapter.description;
+                    codeEl.textContent = chapter.code;
+                    renderVisual(chapter.visual);
+
+                    // Update Buttons State
+                    prevBtn.disabled = index === 0;
+                    nextBtn.disabled = index === chapters.length - 1;
+                    if(index === chapters.length - 1) {
+                        nextBtn.innerHTML = 'Complete <i class="fas fa-check"></i>';
+                    } else {
+                        nextBtn.innerHTML = 'Next <i class="fas fa-arrow-right"></i>';
+                    }
+
+                    // Reset copy button
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+
+                    // Fade in
+                    container.classList.remove('fade-out');
+                    currentChapterIndex = index;
+                    isTransitioning = false;
+                }, 250); // Match CSS transition
+            }
+
+            // =============================================
+            // 5. NAVIGATION & EVENT LISTENERS
+            // =============================================
+            function goToPrev() {
+                if (currentChapterIndex > 0) renderChapter(currentChapterIndex - 1);
+            }
+
+            function goToNext() {
+                if (currentChapterIndex < chapters.length - 1) renderChapter(currentChapterIndex + 1);
+                else if (currentChapterIndex === chapters.length - 1) {
+                    alert("You have completed all chapters! Returning to Home Page...");
+                    // window.location.href = 'index.html'; // Uncomment when linking to home page
+                }
+            }
+
+            prevBtn.addEventListener('click', goToPrev);
+            nextBtn.addEventListener('click', goToNext);
+
+            // Keyboard Navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') goToPrev();
+                if (e.key === 'ArrowRight') goToNext();
+            });
+
+            // =============================================
+            // 6. COPY CODE TO CLIPBOARD
+            // =============================================
+            copyBtn.addEventListener('click', async () => {
+                const code = codeEl.textContent;
+                try {
+                    await navigator.clipboard.writeText(code);
+                    copyBtn.textContent = 'Copied!';
+                    copyBtn.classList.add('copied');
+                    setTimeout(() => {
+                        copyBtn.textContent = 'Copy';
+                        copyBtn.classList.remove('copied');
+                    }, 2000);
+                } catch (err) {
+                    copyBtn.textContent = 'Error';
+                    setTimeout(() => copyBtn.textContent = 'Copy', 2000);
+                }
+            });
+
+            // =============================================
+            // 7. MENU LOGIC (Shared with Home Page)
+            // =============================================
+            menuToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                dropdown.classList.toggle('open');
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!dropdown.contains(e.target) && e.target !== menuToggle && !menuToggle.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') dropdown.classList.remove('open');
+            });
+
+            // =============================================
+            // 8. INITIALIZATION
+            // =============================================
+            // Load the first chapter by default
+            renderChapter(0);
+
+        })();
+    </script>
+</body>
+</html>
